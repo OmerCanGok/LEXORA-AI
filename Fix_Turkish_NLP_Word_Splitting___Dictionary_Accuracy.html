@@ -1,0 +1,3167 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Karakter & Metin Tanıma Stüdyosu | Eslem Koca & Ömer Can Gök</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Playfair Display', 'serif'],
+          },
+          colors: {
+            blush: {
+              50: '#FDF8FA',
+              100: '#F8E8EE',
+              200: '#F2D7D9',
+              300: '#E6B8C2',
+              400: '#D494A3',
+            },
+            cream: {
+              50: '#FFFDFB',
+              100: '#FFFBF7',
+              200: '#F7EFE5',
+              300: '#EDE0D4',
+            },
+            coffee: {
+              500: '#8D6E63',
+              600: '#6F4E37',
+              700: '#5C3D2E',
+              800: '#4A3525',
+              900: '#2E1F14',
+            },
+          },
+          boxShadow: {
+            'glass': '0 8px 32px 0 rgba(74, 53, 37, 0.08)',
+            'glass-lg': '0 16px 48px 0 rgba(74, 53, 37, 0.12)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body.dark-theme .bg-white\/60,
+    body.dark-theme .bg-white\/75,
+    body.dark-theme .bg-white\/80,
+    body.dark-theme .bg-white\/85,
+    body.dark-theme .bg-white\/90,
+    body.dark-theme .bg-white\/95,
+    body.dark-theme .bg-cream-50,
+    body.dark-theme .bg-cream-50\/70,
+    body.dark-theme .bg-cream-50\/80,
+    body.dark-theme .bg-cream-50\/90,
+    body.dark-theme .bg-cream-50\/95,
+    body.dark-theme .bg-cream-100\/80,
+    body.dark-theme .bg-cream-200 {
+      background-color: rgba(38, 27, 21, 0.88) !important;
+      color: #FFFBF7 !important;
+    }
+
+    body.dark-theme .text-emerald-700,
+    body.dark-theme .text-emerald-800 {
+      color: #6EE7B7 !important;
+    }
+
+    .ambient-orb-1 {
+      position: fixed;
+      top: -10%;
+      left: -8%;
+      width: 460px;
+      height: 460px;
+      background: radial-gradient(circle, rgba(242, 215, 217, 0.65) 0%, rgba(248, 232, 238, 0) 70%);
+      border-radius: 9999px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .ambient-orb-2 {
+      position: fixed;
+      bottom: -12%;
+      right: -6%;
+      width: 520px;
+      height: 520px;
+      background: radial-gradient(circle, rgba(237, 224, 212, 0.75) 0%, rgba(255, 251, 247, 0) 70%);
+      border-radius: 9999px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .glass-panel {
+      background: rgba(255, 251, 247, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      box-shadow: 0 8px 32px 0 rgba(74, 53, 37, 0.08);
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.62);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(242, 215, 217, 0.65);
+      box-shadow: 0 4px 20px 0 rgba(74, 53, 37, 0.05);
+    }
+
+    .canvas-grid-bg {
+      background-color: #FFFDFB;
+      background-image: 
+        linear-gradient(to right, rgba(111, 78, 55, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(111, 78, 55, 0.06) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    /* Özel Kaydırma Çubuğu */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FFFBF7;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #E6B8C2;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #6F4E37;
+    }
+
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.75; transform: scale(1.03); }
+    }
+
+    @keyframes cardEntrySlide {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes beamSweep {
+      0% {
+        transform: translateX(-140%) skewX(-22deg);
+      }
+      100% {
+        transform: translateX(260%) skewX(-22deg);
+      }
+    }
+
+    .process-dock-card {
+      position: relative;
+      overflow: hidden;
+      opacity: 0;
+      animation: cardEntrySlide 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.35s ease,
+                  border-color 0.35s ease,
+                  background-color 0.35s ease;
+    }
+
+    .process-dock-card:nth-child(1) { animation-delay: 0.08s; }
+    .process-dock-card:nth-child(2) { animation-delay: 0.18s; }
+    .process-dock-card:nth-child(3) { animation-delay: 0.28s; }
+    .process-dock-card:nth-child(4) { animation-delay: 0.38s; }
+
+    .process-dock-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 45%;
+      height: 100%;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(230, 184, 194, 0.38),
+        rgba(255, 255, 255, 0.55),
+        transparent
+      );
+      transform: translateX(-140%) skewX(-22deg);
+      pointer-events: none;
+    }
+
+    .process-dock-card::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 16%;
+      right: 16%;
+      height: 3px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #D494A3, #6F4E37, #D494A3);
+      opacity: 0;
+      transform: scaleX(0.35);
+      transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .process-dock-card:hover,
+    .process-dock-card.dock-active {
+      transform: translateY(-6px) scale(1.02);
+      border-color: rgba(111, 78, 55, 0.55) !important;
+      box-shadow: 0 16px 34px -8px rgba(74, 53, 37, 0.22), 0 0 0 1px rgba(230, 184, 194, 0.45);
+    }
+
+    .process-dock-card:hover::before,
+    .process-dock-card.dock-active::before {
+      animation: beamSweep 1.15s ease-in-out;
+    }
+
+    .process-dock-card:hover::after,
+    .process-dock-card.dock-active::after {
+      opacity: 1;
+      transform: scaleX(1);
+    }
+
+    .process-dock-card .dock-icon-box {
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+    }
+
+    .process-dock-card:hover .dock-icon-box,
+    .process-dock-card.dock-active .dock-icon-box {
+      transform: scale(1.12) rotate(-5deg);
+      box-shadow: 0 6px 16px rgba(74, 53, 37, 0.28);
+    }
+
+    body.dark-theme .process-dock-card:hover,
+    body.dark-theme .process-dock-card.dock-active {
+      border-color: rgba(230, 184, 194, 0.55) !important;
+      box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.55), 0 0 22px rgba(212, 148, 163, 0.22);
+    }
+
+    /* Portal Giriş Ekranı Mimari Arka Planı */
+    .portal-hero-bg {
+      background:
+        radial-gradient(circle at 66% 42%, rgba(255, 253, 251, 0.96) 0%, rgba(248, 232, 238, 0.85) 26%, rgba(237, 224, 212, 0.78) 52%, rgba(92, 61, 46, 0.22) 100%),
+        linear-gradient(135deg, #FFFBF7 0%, #F8E8EE 52%, #E8D5CC 100%);
+    }
+
+    .portal-glass-dark {
+      background: rgba(46, 31, 20, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 12px 36px rgba(46, 31, 20, 0.22);
+    }
+
+    /* =====================================================================
+       KOYU TEMA (DARK MODE) STİLLERİ
+       ===================================================================== */
+    body.dark-theme {
+      background: linear-gradient(135deg, #16100C 0%, #241815 48%, #1B1310 100%) !important;
+      color: #F7EFE5 !important;
+    }
+
+    body.dark-theme .portal-hero-bg {
+      background:
+        radial-gradient(circle at 66% 42%, rgba(212, 148, 163, 0.22) 0%, rgba(74, 53, 37, 0.34) 28%, rgba(36, 24, 21, 0.85) 56%, rgba(18, 12, 9, 0.96) 100%),
+        linear-gradient(135deg, #16100C 0%, #261916 52%, #19120E 100%) !important;
+    }
+
+    body.dark-theme .portal-ring-glow {
+      border-color: rgba(230, 184, 194, 0.24) !important;
+      box-shadow: 0 0 90px rgba(212, 148, 163, 0.16), inset 0 0 60px rgba(230, 184, 194, 0.12) !important;
+      background: linear-gradient(to bottom, rgba(74, 53, 37, 0.28), rgba(212, 148, 163, 0.12), transparent) !important;
+    }
+
+    body.dark-theme .glass-panel {
+      background: rgba(34, 24, 19, 0.78) !important;
+      border-color: rgba(230, 184, 194, 0.18) !important;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42) !important;
+    }
+
+    body.dark-theme .glass-card {
+      background: rgba(46, 33, 26, 0.72) !important;
+      border-color: rgba(230, 184, 194, 0.18) !important;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.3) !important;
+    }
+
+    body.dark-theme .text-coffee-900,
+    body.dark-theme .text-coffee-800,
+    body.dark-theme .text-coffee-800\/90 {
+      color: #FFFBF7 !important;
+    }
+
+    body.dark-theme .text-coffee-700,
+    body.dark-theme .text-coffee-600 {
+      color: #F7EFE5 !important;
+    }
+
+    body.dark-theme .text-coffee-700,
+    body.dark-theme .text-coffee-600 {
+      color: #DFC8BD !important;
+    }
+
+    body.dark-theme .text-coffee-500,
+    body.dark-theme .text-coffee-400 {
+      color: #B99B8E !important;
+    }
+
+    body.dark-theme input,
+    body.dark-theme textarea,
+    body.dark-theme select {
+      background-color: rgba(26, 18, 14, 0.88) !important;
+      border-color: rgba(230, 184, 194, 0.28) !important;
+      color: #FFFBF7 !important;
+    }
+
+    body.dark-theme input::placeholder,
+    body.dark-theme textarea::placeholder {
+      color: #9C7E71 !important;
+    }
+
+    body.dark-theme .bg-white\/75,
+    body.dark-theme .bg-white\/80,
+    body.dark-theme .bg-white\/90,
+    body.dark-theme .bg-cream-50,
+    body.dark-theme .bg-cream-50\/70,
+    body.dark-theme .bg-cream-50\/80,
+    body.dark-theme .bg-cream-50\/90,
+    body.dark-theme .bg-cream-50\/95,
+    body.dark-theme .bg-cream-100\/80,
+    body.dark-theme .bg-cream-200 {
+      background-color: rgba(48, 34, 27, 0.85) !important;
+      color: #FFFBF7 !important;
+    }
+
+    body.dark-theme .hover\:bg-white\/75:hover,
+    body.dark-theme .hover\:bg-white\/90:hover,
+    body.dark-theme .hover\:bg-white:hover,
+    body.dark-theme .hover\:bg-blush-100:hover,
+    body.dark-theme .hover\:bg-blush-200:hover {
+      background-color: rgba(74, 53, 37, 0.92) !important;
+      color: #FFFBF7 !important;
+    }
+
+    body.dark-theme .bg-blush-100,
+    body.dark-theme .bg-blush-100\/80,
+    body.dark-theme .bg-blush-200 {
+      background-color: rgba(74, 48, 52, 0.72) !important;
+      color: #F8E8EE !important;
+    }
+
+    body.dark-theme .from-cream-50 {
+      --tw-gradient-from: rgba(46, 33, 26, 0.92) !important;
+    }
+
+    body.dark-theme .to-blush-50 {
+      --tw-gradient-to: rgba(68, 43, 48, 0.88) !important;
+    }
+
+    body.dark-theme .canvas-grid-bg {
+      background-color: #FFFDFB;
+      border-color: rgba(230, 184, 194, 0.35) !important;
+    }
+
+    body.dark-theme #canvas-placeholder,
+    body.dark-theme #canvas-placeholder i,
+    body.dark-theme #canvas-placeholder span {
+      color: rgba(111, 78, 55, 0.72) !important;
+    }
+
+    body.dark-theme ::-webkit-scrollbar-track {
+      background: #1A120E;
+    }
+    body.dark-theme ::-webkit-scrollbar-thumb {
+      background: #6F4E37;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-blush-200 selection:text-coffee-900">
+  <!-- Arka Plan Yumuşak Işık Küreleri -->
+  <div class="ambient-orb-1"></div>
+  <div class="ambient-orb-2"></div>
+
+  <!-- Özel Bildirim (Toast) Kutusu -->
+  <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-3 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- =====================================================================
+       1. GİRİŞ EKRANI (LEXORA AI PORTAL & SEKMELİ VİTRİN)
+       ===================================================================== -->
+  <section id="login-screen" class="relative z-10 min-h-screen portal-hero-bg flex flex-col justify-between p-4 sm:p-7 overflow-x-hidden">
+    <!-- Arka Plan Mimari Işık Halkası -->
+    <div class="pointer-events-none fixed inset-0 flex items-center justify-center overflow-hidden z-0">
+      <div class="portal-ring-glow w-[500px] h-[500px] sm:w-[680px] sm:h-[680px] rounded-full border-[22px] border-white/70 shadow-[0_0_90px_rgba(255,255,255,0.9),inset_0_0_60px_rgba(111,78,55,0.18)] bg-gradient-to-b from-cream-50/80 via-blush-100/55 to-transparent"></div>
+    </div>
+
+    <!-- ÜST SEKMELİ NAVİGASYON BARI -->
+    <header class="relative z-20 max-w-7xl mx-auto w-full flex flex-wrap items-center justify-between gap-3 pt-1">
+      <!-- Marka Logosu -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-coffee-700 to-coffee-900 text-cream-100 flex items-center justify-center shadow-md">
+          <i class="fa-solid fa-wand-magic-sparkles text-base"></i>
+        </div>
+        <div>
+          <span class="font-serif font-extrabold tracking-wider text-base sm:text-lg text-coffee-900 block leading-none">
+            LEXORA <span class="text-coffee-600 font-normal text-xs">AI</span>
+          </span>
+          <span class="text-[10px] font-semibold tracking-widest uppercase text-coffee-600">Karakter & Metin Stüdyosu</span>
+        </div>
+      </div>
+
+      <!-- Orta Sekme Çubuğu -->
+      <nav aria-label="Giriş Ekranı Sekmeleri" class="glass-panel px-2 py-1.5 rounded-full flex flex-wrap items-center justify-center gap-1 border border-white/80 shadow-sm">
+        <button type="button" data-landing-tab="ltab-home" class="landing-tab-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-coffee-800 text-cream-100 shadow-sm transition cursor-pointer">
+          Ana Vitrin
+        </button>
+        <button type="button" data-landing-tab="ltab-modules" class="landing-tab-btn px-3.5 py-1.5 rounded-full text-xs font-semibold text-coffee-800 hover:bg-blush-100 transition cursor-pointer">
+          AI Modüller
+        </button>
+        <button type="button" data-landing-tab="ltab-demo" class="landing-tab-btn px-3.5 py-1.5 rounded-full text-xs font-semibold text-coffee-800 hover:bg-blush-100 transition cursor-pointer">
+          Canlı Önizleme
+        </button>
+        <button type="button" data-landing-tab="ltab-team" class="landing-tab-btn px-3.5 py-1.5 rounded-full text-xs font-semibold text-coffee-800 hover:bg-blush-100 transition cursor-pointer">
+          Geliştiriciler
+        </button>
+        <button type="button" data-landing-tab="ltab-contact" class="landing-tab-btn px-3.5 py-1.5 rounded-full text-xs font-semibold text-coffee-800 hover:bg-blush-100 transition cursor-pointer">
+          İletişim
+        </button>
+        <button type="button" data-landing-tab="ltab-auth" class="landing-tab-btn px-3.5 py-1.5 rounded-full text-xs font-semibold text-coffee-800 hover:bg-blush-100 transition cursor-pointer">
+          Giriş / Kayıt Ol
+        </button>
+      </nav>
+
+      <!-- Sağ Hızlı Giriş / Kayıt Butonları -->
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          onclick="toggleStudioTheme()"
+          class="theme-toggle-btn w-9 h-9 rounded-full bg-white/75 hover:bg-white text-coffee-900 border border-blush-300 text-xs font-semibold transition flex items-center justify-center shadow-sm cursor-pointer"
+          title="Açık / Koyu Tema Değiştir"
+          aria-label="Tema Değiştir"
+        >
+          <i class="theme-toggle-icon fa-solid fa-moon"></i>
+        </button>
+        <button
+          type="button"
+          onclick="openLandingAuthMode('register')"
+          class="px-4 py-2 rounded-full bg-white/75 hover:bg-white text-coffee-900 border border-blush-300 text-xs font-semibold transition cursor-pointer"
+        >
+          Kayıt Ol
+        </button>
+        <button
+          type="button"
+          onclick="openLandingAuthMode('login')"
+          class="px-4 py-2 rounded-full bg-coffee-800 hover:bg-coffee-900 text-cream-100 text-xs font-semibold shadow-md transition flex items-center gap-1.5 cursor-pointer"
+        >
+          <span>Giriş Yap</span>
+          <i class="fa-solid fa-arrow-right text-[10px]"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- ORTA SEKMELİ İÇERİK ALANI -->
+    <main class="relative z-20 max-w-7xl mx-auto w-full my-6">
+      <!-- SEKME A: ANA VİTRİN -->
+      <div id="ltab-home" class="landing-tab-panel grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <!-- Sol Büyük Tipografi & Aksiyon Butonları -->
+        <div class="lg:col-span-8 space-y-5 text-center lg:text-left">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/80 border border-blush-300 text-coffee-800 text-xs font-semibold shadow-sm">
+            <i class="fa-solid fa-sparkles text-coffee-600"></i>
+            <span>YAPAY ZEKA DESTEKLİ OCR & TÜRKÇE NLP STÜDYOSU</span>
+          </div>
+
+          <h2 class="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold text-coffee-900 leading-[1.08] tracking-tight">
+            Yazıyı <span class="text-coffee-600 italic">sınırsız</span><br />
+            zekâyla çözümle.
+          </h2>
+
+          <p class="text-coffee-800/90 text-sm sm:text-base leading-relaxed max-w-xl mx-auto lg:mx-0 font-medium">
+            İnsan el yazısını, eğik harfleri, sayıları ve karmaşık paragrafları yerleşik sinir ağı (LSTM OCR) ile okuyan; bozuk cümleleri kurallı Türkçeye dönüştüren yeni nesil stüdyo.
+          </p>
+
+          <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-1">
+            <button
+              type="button"
+              id="hero-start-studio-btn"
+              class="pl-5 pr-2.5 py-2.5 rounded-full bg-coffee-800 hover:bg-coffee-900 text-cream-100 font-semibold text-sm shadow-lg hover:shadow-xl transition-all flex items-center gap-3 cursor-pointer"
+            >
+              <span>Stüdyoyu Başlat</span>
+              <span class="w-8 h-8 rounded-full bg-cream-100 text-coffee-900 flex items-center justify-center">
+                <i class="fa-solid fa-arrow-right text-xs"></i>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onclick="openLandingAuthMode('register')"
+              class="px-5 py-3 rounded-full bg-white/75 hover:bg-white text-coffee-900 border border-blush-300 font-semibold text-sm transition cursor-pointer"
+            >
+              Ücretsiz Kayıt Ol
+            </button>
+          </div>
+        </div>
+
+        <!-- Sağ Dikey Cam İstatistik Kapsülü -->
+        <div class="lg:col-span-4 flex justify-center lg:justify-end">
+          <div class="portal-glass-dark rounded-[2rem] p-6 w-full max-w-[270px] text-cream-100 space-y-5">
+            <div class="flex items-center justify-between border-b border-white/15 pb-4">
+              <div>
+                <span class="text-3xl font-serif font-bold block">68+</span>
+                <span class="text-xs text-cream-200/85">Türkçe Harf & Rakam Sınıfı</span>
+              </div>
+              <div class="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center text-cream-100">
+                <i class="fa-solid fa-font"></i>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between border-b border-white/15 pb-4">
+              <div>
+                <span class="text-3xl font-serif font-bold block">%98.6</span>
+                <span class="text-xs text-cream-200/85">OCR & NLP Tanıma Başarısı</span>
+              </div>
+              <div class="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center text-emerald-300">
+                <i class="fa-solid fa-chart-line"></i>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-3xl font-serif font-bold block">%100</span>
+                <span class="text-xs text-cream-200/85">Bağımsız Yerleşik Yapay Zeka</span>
+              </div>
+              <div class="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center text-blush-200">
+                <i class="fa-solid fa-microchip"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEKME B: AI MODÜLLER DETAYI -->
+      <div id="ltab-modules" class="landing-tab-panel hidden glass-panel rounded-3xl p-6 sm:p-8 shadow-glass-lg">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-coffee-500">4 Entegre Yapay Zeka Motoru</span>
+            <h3 class="font-serif text-2xl font-bold text-coffee-900">Stüdyo İçerisindeki Modüller</h3>
+          </div>
+          <button type="button" onclick="enterWorkspace('Misafir Kullanıcı')" class="px-4 py-2 rounded-full bg-coffee-800 text-cream-100 text-xs font-semibold cursor-pointer">
+            Hemen Deneyin <i class="fa-solid fa-arrow-right ml-1"></i>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="glass-card p-5 rounded-2xl space-y-2">
+            <div class="w-10 h-10 rounded-xl bg-coffee-800 text-cream-100 flex items-center justify-center"><i class="fa-solid fa-pen-nib"></i></div>
+            <h4 class="font-bold text-sm text-coffee-900">1. Çizim Tahtası AI</h4>
+            <p class="text-xs text-coffee-700 leading-relaxed">Büyük/küçük Türkçe harfleri, sayıları ve el yazısı kelimeleri anında algılar.</p>
+          </div>
+          <div class="glass-card p-5 rounded-2xl space-y-2">
+            <div class="w-10 h-10 rounded-xl bg-coffee-700 text-cream-100 flex items-center justify-center"><i class="fa-solid fa-camera-retro"></i></div>
+            <h4 class="font-bold text-sm text-coffee-900">2. Görsel & Fotoğraf OCR</h4>
+            <p class="text-xs text-coffee-700 leading-relaxed">Defter sayfası ve el yazısı fotoğraflarını okuyup temiz metne dönüştürür.</p>
+          </div>
+          <div class="glass-card p-5 rounded-2xl space-y-2">
+            <div class="w-10 h-10 rounded-xl bg-coffee-600 text-cream-100 flex items-center justify-center"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+            <h4 class="font-bold text-sm text-coffee-900">3. NLP Metin Onarımı</h4>
+            <p class="text-xs text-coffee-700 leading-relaxed">Eksik harfli, bitişik ve bozuk yazılmış cümleleri kurallı Türkçeye çevirir.</p>
+          </div>
+          <div class="glass-card p-5 rounded-2xl space-y-2">
+            <div class="w-10 h-10 rounded-xl bg-coffee-900 text-cream-100 flex items-center justify-center"><i class="fa-solid fa-clock-rotate-left"></i></div>
+            <h4 class="font-bold text-sm text-coffee-900">4. Kayıt & Geçmiş</h4>
+            <p class="text-xs text-coffee-700 leading-relaxed">Yapılan tüm OCR ve NLP işlemlerini otomatik olarak saklar.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEKME C: CANLI ÖNİZLEME & HIZLI TEST -->
+      <div id="ltab-demo" class="landing-tab-panel hidden glass-panel rounded-3xl p-6 sm:p-8 shadow-glass-lg">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-5 space-y-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-coffee-500">Giriş Yapmadan Hızlı Deneyin</span>
+            <h3 class="font-serif text-2xl font-bold text-coffee-900">Canlı Türkçe NLP Önizleme</h3>
+            <p class="text-xs sm:text-sm text-coffee-700 leading-relaxed">
+              Aşağıdaki bozuk Türkçe cümleyi kendi yerleşik dil motorumuzla anında düzeltip sistemin hızını test edebilirsiniz.
+            </p>
+            <button
+              type="button"
+              id="landing-demo-run-btn"
+              class="px-5 py-2.5 rounded-full bg-coffee-800 hover:bg-coffee-900 text-cream-100 text-xs font-semibold shadow-md transition inline-flex items-center gap-2 cursor-pointer"
+            >
+              <i class="fa-solid fa-wand-magic-sparkles"></i>
+              <span>Örnek Metni Düzelt</span>
+            </button>
+          </div>
+
+          <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="glass-card p-4 rounded-2xl space-y-2">
+              <label for="landing-demo-input" class="text-[11px] font-bold uppercase tracking-wider text-coffee-500 block">Bozuk Girdi Metni</label>
+              <textarea
+                id="landing-demo-input"
+                rows="4"
+                class="w-full p-3 rounded-xl bg-cream-50 border border-blush-300 text-xs text-coffee-900 resize-none focus:outline-none"
+              >bgn okulda yapay zka dersnde harf ve saylari tanyan bi stesi yptk cok guzl calisiyo</textarea>
+            </div>
+
+            <div class="glass-card p-4 rounded-2xl space-y-2 border-2 border-blush-300">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 block">Yapay Zeka Çıktısı</span>
+              <div id="landing-demo-output" class="p-3 rounded-xl bg-white/85 border border-blush-200 text-xs font-medium text-coffee-900 min-h-[96px] leading-relaxed">
+                Bugün okulda yapay zeka dersinde harf ve sayıları tanıyan bir web sitesi yaptık, çok güzel çalışıyor.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEKME D: GELİŞTİRİCİLER & PROJE HAKKINDA (MAIL ADRESLERİ GİZLİ) -->
+      <div id="ltab-team" class="landing-tab-panel hidden glass-panel rounded-3xl p-6 sm:p-8 shadow-glass-lg">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+          <div class="md:col-span-6 space-y-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-coffee-500">Proje Ekibi</span>
+            <h3 class="font-serif text-2xl sm:text-3xl font-bold text-coffee-900">Eslem Koca & Ömer Can Gök</h3>
+            <p class="text-xs sm:text-sm text-coffee-700 leading-relaxed">
+              Bu platform; el yazısı karakter tanıma (OCR), görsel belge okuma ve bozuk Türkçe metinlerin yapay zeka destekli dil bilgisi kurallarıyla onarılması amacıyla tasarlanmış ve geliştirilmiştir.
+            </p>
+            <div class="pt-1">
+              <button
+                type="button"
+                onclick="switchLandingTab('ltab-contact')"
+                class="px-4 py-2 rounded-full bg-blush-100 hover:bg-blush-200 text-coffee-900 border border-blush-300 text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <i class="fa-regular fa-envelope"></i>
+                <span>Ekiple İletişime Geç</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="md:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="glass-card p-5 rounded-2xl text-center border border-blush-200">
+              <div class="w-14 h-14 mx-auto rounded-2xl bg-blush-200 text-coffee-900 flex items-center justify-center font-serif font-bold text-xl mb-3 shadow-sm">
+                EK
+              </div>
+              <h4 class="font-bold text-base text-coffee-900">Eslem Koca</h4>
+              <p class="text-xs text-coffee-600 mt-1">Yapay Zeka Operatörü & Proje Geliştirici</p>
+            </div>
+
+            <div class="glass-card p-5 rounded-2xl text-center border border-blush-200">
+              <div class="w-14 h-14 mx-auto rounded-2xl bg-coffee-800 text-cream-100 flex items-center justify-center font-serif font-bold text-xl mb-3 shadow-sm">
+                ÖG
+              </div>
+              <h4 class="font-bold text-base text-coffee-900">Ömer Can Gök</h4>
+              <p class="text-xs text-coffee-600 mt-1">Yapay Zeka Operatörü & Proje Geliştirici</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEKME D2: İLETİŞİM & E-POSTA MERKEZİ -->
+      <div id="ltab-contact" class="landing-tab-panel hidden glass-panel rounded-3xl p-6 sm:p-8 shadow-glass-lg space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Sol Hızlı Mesaj Formu -->
+          <div class="lg:col-span-5 space-y-4">
+            <div class="space-y-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-coffee-500">Doğrudan Ulaşın</span>
+              <h3 class="font-serif text-2xl sm:text-3xl font-bold text-coffee-900">İletişim Merkezi</h3>
+              <p class="text-xs sm:text-sm text-coffee-700 leading-relaxed">
+                Soru, öneri, iş birliği veya teknik geri bildirimleriniz için doğrudan e-posta adreslerimiz üzerinden bize ulaşabilirsiniz.
+              </p>
+            </div>
+
+            <form id="team-contact-form" class="glass-card p-4 rounded-2xl space-y-3 border border-blush-200">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-coffee-800 flex items-center gap-1.5">
+                  <i class="fa-regular fa-paper-plane text-coffee-600"></i>
+                  Geliştiricilere Mesaj Gönder
+                </span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-blush-100 text-coffee-700 font-semibold">Hızlı Taslak</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  id="contact-sender-name"
+                  required
+                  placeholder="Adınız Soyadınız"
+                  class="px-3 py-2 rounded-xl bg-cream-50 border border-blush-300 text-xs text-coffee-900 placeholder-coffee-400 focus:outline-none focus:ring-1 focus:ring-coffee-600"
+                />
+                <select
+                  id="contact-recipient"
+                  class="px-3 py-2 rounded-xl bg-cream-50 border border-blush-300 text-xs text-coffee-900 focus:outline-none focus:ring-1 focus:ring-coffee-600"
+                >
+                  <option value="both">Alıcı: Tüm Ekip (Eslem & Ömer)</option>
+                  <option value="eslem">Alıcı: Eslem Koca</option>
+                  <option value="omer">Alıcı: Ömer Can Gök</option>
+                </select>
+              </div>
+
+              <textarea
+                id="contact-message-text"
+                rows="3"
+                required
+                placeholder="Mesajınızı, geri bildiriminizi veya önerinizi yazın..."
+                class="w-full px-3 py-2 rounded-xl bg-cream-50 border border-blush-300 text-xs text-coffee-900 placeholder-coffee-400 focus:outline-none focus:ring-1 focus:ring-coffee-600 resize-none"
+              ></textarea>
+
+              <button
+                type="submit"
+                class="w-full py-2.5 px-4 rounded-xl bg-coffee-800 hover:bg-coffee-900 text-cream-100 text-xs font-semibold transition flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <i class="fa-solid fa-envelope-open-text"></i>
+                <span>E-Posta Uygulamasıyla Gönder</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- Sağ Doğrudan E-Posta Kartları -->
+          <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Eslem Koca İletişim Kartı -->
+            <div class="glass-card p-5 rounded-2xl flex flex-col justify-between text-center border border-blush-200 hover:border-coffee-600/40 transition">
+              <div>
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-blush-200 text-coffee-900 flex items-center justify-center font-serif font-bold text-xl mb-3 shadow-sm">
+                  EK
+                </div>
+                <h4 class="font-bold text-base text-coffee-900">Eslem Koca</h4>
+                <p class="text-xs text-coffee-600 mt-0.5">Yapay Zeka Operatörü & Proje Geliştirici</p>
+              </div>
+
+              <div class="mt-4 pt-3 border-t border-blush-200/80 space-y-2">
+                <div class="px-3 py-2 rounded-xl bg-cream-50/90 border border-blush-200 text-xs font-medium text-coffee-800 flex items-center justify-center gap-1.5 truncate">
+                  <i class="fa-regular fa-envelope text-coffee-600"></i>
+                  <span id="eslem-email-text">eslemkoca42@gmail.com</span>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <a
+                    href="mailto:eslemkoca42@gmail.com?subject=AI%20Karakter%20%26%20Metin%20St%C3%BCdyosu%20%C4%B0leti%C5%9Fim"
+                    class="py-2 px-2.5 rounded-xl bg-coffee-800 hover:bg-coffee-900 text-cream-100 text-[11px] font-semibold transition flex items-center justify-center gap-1"
+                  >
+                    <i class="fa-solid fa-paper-plane text-[10px]"></i> Mail At
+                  </a>
+                  <button
+                    type="button"
+                    onclick="copyToClipboard(document.getElementById('eslem-email-text').textContent)"
+                    class="py-2 px-2.5 rounded-xl bg-blush-100 hover:bg-blush-200 text-coffee-900 text-[11px] font-semibold border border-blush-300 transition flex items-center justify-center gap-1 cursor-pointer"
+                  >
+                    <i class="fa-regular fa-copy text-[10px]"></i> Kopyala
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Ömer Can Gök İletişim Kartı -->
+            <div class="glass-card p-5 rounded-2xl flex flex-col justify-between text-center border border-blush-200 hover:border-coffee-600/40 transition">
+              <div>
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-coffee-800 text-cream-100 flex items-center justify-center font-serif font-bold text-xl mb-3 shadow-sm">
+                  ÖG
+                </div>
+                <h4 class="font-bold text-base text-coffee-900">Ömer Can Gök</h4>
+                <p class="text-xs text-coffee-600 mt-0.5">Yapay Zeka Operatörü & Proje Geliştirici</p>
+              </div>
+
+              <div class="mt-4 pt-3 border-t border-blush-200/80 space-y-2">
+                <div class="px-3 py-2 rounded-xl bg-cream-50/90 border border-blush-200 text-xs font-medium text-coffee-800 flex items-center justify-center gap-1.5 truncate">
+                  <i class="fa-regular fa-envelope text-coffee-600"></i>
+                  <span id="omer-email-text">ccomeromer.78@gmail.com</span>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <a
+                    href="mailto:ccomeromer.78@gmail.com?subject=AI%20Karakter%20%26%20Metin%20St%C3%BCdyosu%20%C4%B0leti%C5%9Fim"
+                    class="py-2 px-2.5 rounded-xl bg-coffee-800 hover:bg-coffee-900 text-cream-100 text-[11px] font-semibold transition flex items-center justify-center gap-1"
+                  >
+                    <i class="fa-solid fa-paper-plane text-[10px]"></i> Mail At
+                  </a>
+                  <button
+                    type="button"
+                    onclick="copyToClipboard(document.getElementById('omer-email-text').textContent)"
+                    class="py-2 px-2.5 rounded-xl bg-blush-100 hover:bg-blush-200 text-coffee-900 text-[11px] font-semibold border border-blush-300 transition flex items-center justify-center gap-1 cursor-pointer"
+                  >
+                    <i class="fa-regular fa-copy text-[10px]"></i> Kopyala
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEKME E: SİSTEME GİRİŞ & KAYIT OL FORMU -->
+      <div id="ltab-auth" class="landing-tab-panel hidden max-w-md mx-auto">
+        <div class="glass-panel rounded-3xl p-6 sm:p-7 shadow-glass-lg border border-white/85">
+          <!-- Giriş Yap / Kayıt Ol Sekme Geçişi -->
+          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-full bg-blush-100/80 border border-blush-200 mb-5">
+            <button
+              type="button"
+              id="auth-subtab-login"
+              onclick="setAuthSubMode('login')"
+              class="py-2 rounded-full text-xs font-bold bg-coffee-800 text-cream-100 shadow-sm transition cursor-pointer"
+            >
+              Giriş Yap
+            </button>
+            <button
+              type="button"
+              id="auth-subtab-register"
+              onclick="setAuthSubMode('register')"
+              class="py-2 rounded-full text-xs font-bold text-coffee-800 hover:bg-white/60 transition cursor-pointer"
+            >
+              Kayıt Ol
+            </button>
+          </div>
+
+          <div class="text-center mb-5">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-coffee-800 text-cream-100 flex items-center justify-center mb-2.5 shadow-sm">
+              <i id="auth-modal-icon" class="fa-solid fa-user-lock text-lg"></i>
+            </div>
+            <h3 id="auth-panel-title" class="font-serif text-2xl font-bold text-coffee-900">Stüdyo Oturumu Aç</h3>
+            <p id="auth-panel-subtitle" class="text-xs text-coffee-600 mt-1">Hesabınızla giriş yapın veya misafir olarak devam edin</p>
+          </div>
+
+          <!-- GİRİŞ FORMU -->
+          <form id="login-form" class="space-y-3.5">
+            <div>
+              <label for="login-name" class="block text-xs font-semibold text-coffee-800 mb-1">Ad Soyad / Kullanıcı Adı</label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-coffee-500">
+                  <i class="fa-regular fa-user"></i>
+                </span>
+                <input
+                  type="text"
+                  id="login-name"
+                  placeholder="Örn: Eslem Koca"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-cream-50/95 border border-blush-300 text-coffee-900 placeholder-coffee-400 text-sm focus:outline-none focus:ring-2 focus:ring-coffee-600 transition"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label for="login-pass" class="block text-xs font-semibold text-coffee-800 mb-1">Erişim Şifresi</label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-coffee-500">
+                  <i class="fa-solid fa-key"></i>
+                </span>
+                <input
+                  type="password"
+                  id="login-pass"
+                  placeholder="••••••••"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-cream-50/95 border border-blush-300 text-coffee-900 placeholder-coffee-400 text-sm focus:outline-none focus:ring-2 focus:ring-coffee-600 transition"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              class="w-full py-3 px-5 rounded-2xl bg-gradient-to-r from-coffee-800 to-coffee-600 hover:from-coffee-900 hover:to-coffee-700 text-cream-100 font-semibold text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>Sisteme Giriş Yap</span>
+              <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          </form>
+
+          <!-- KAYIT OL FORMU -->
+          <form id="register-form" class="hidden space-y-3.5">
+            <div>
+              <label for="reg-fullname" class="block text-xs font-semibold text-coffee-800 mb-1">Ad Soyad</label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-coffee-500">
+                  <i class="fa-regular fa-id-card"></i>
+                </span>
+                <input
+                  type="text"
+                  id="reg-fullname"
+                  required
+                  placeholder="Örn: Ömer Can Gök"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-cream-50/95 border border-blush-300 text-coffee-900 placeholder-coffee-400 text-sm focus:outline-none focus:ring-2 focus:ring-coffee-600 transition"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label for="reg-email" class="block text-xs font-semibold text-coffee-800 mb-1">E-Posta Adresi</label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-coffee-500">
+                  <i class="fa-regular fa-envelope"></i>
+                </span>
+                <input
+                  type="email"
+                  id="reg-email"
+                  required
+                  placeholder="ornek@ogrenci.edu.tr"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-cream-50/95 border border-blush-300 text-coffee-900 placeholder-coffee-400 text-sm focus:outline-none focus:ring-2 focus:ring-coffee-600 transition"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label for="reg-pass" class="block text-xs font-semibold text-coffee-800 mb-1">Şifre Oluştur</label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-coffee-500">
+                  <i class="fa-solid fa-lock"></i>
+                </span>
+                <input
+                  type="password"
+                  id="reg-pass"
+                  required
+                  placeholder="En az 4 karakter"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-cream-50/95 border border-blush-300 text-coffee-900 placeholder-coffee-400 text-sm focus:outline-none focus:ring-2 focus:ring-coffee-600 transition"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              class="w-full py-3 px-5 rounded-2xl bg-gradient-to-r from-coffee-800 to-coffee-600 hover:from-coffee-900 hover:to-coffee-700 text-cream-100 font-semibold text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <i class="fa-solid fa-user-plus"></i>
+              <span>Kayıt Ol ve Stüdyoya Gir</span>
+            </button>
+          </form>
+
+          <button
+            type="button"
+            id="guest-login-btn"
+            class="mt-3 w-full py-2.5 px-5 rounded-2xl bg-blush-100 hover:bg-blush-200 text-coffee-900 border border-blush-300 font-semibold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <i class="fa-solid fa-sparkles text-coffee-600"></i>
+            <span>Misafir Olarak Hızlı Devam Et</span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Alt Süreç Kartları + Ortalı Geliştirici İmzası -->
+    <div class="relative z-20 max-w-7xl mx-auto w-full space-y-3 pb-1">
+      <div id="landing-process-dock" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <button type="button" onclick="enterWorkspaceWithTab('tab-canvas')" class="process-dock-card dock-active glass-panel hover:bg-white/90 p-4 rounded-2xl text-left group cursor-pointer border border-white/85">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="dock-icon-box w-8 h-8 rounded-xl bg-coffee-800 text-cream-100 flex items-center justify-center text-xs"><i class="fa-solid fa-pen-nib"></i></span>
+            <span class="text-xs font-bold text-coffee-400 group-hover:text-coffee-700 transition-colors">01</span>
+          </div>
+          <h4 class="font-bold text-xs sm:text-sm text-coffee-900">Çiz & Tanı</h4>
+          <p class="text-[11px] text-coffee-600 mt-0.5 line-clamp-1">Harf, sayı ve el yazısı kelime algılama</p>
+        </button>
+
+        <button type="button" onclick="enterWorkspaceWithTab('tab-photo')" class="process-dock-card glass-panel hover:bg-white/90 p-4 rounded-2xl text-left group cursor-pointer border border-white/85">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="dock-icon-box w-8 h-8 rounded-xl bg-coffee-700 text-cream-100 flex items-center justify-center text-xs"><i class="fa-solid fa-camera"></i></span>
+            <span class="text-xs font-bold text-coffee-400 group-hover:text-coffee-700 transition-colors">02</span>
+          </div>
+          <h4 class="font-bold text-xs sm:text-sm text-coffee-900">Görsel OCR</h4>
+          <p class="text-[11px] text-coffee-600 mt-0.5 line-clamp-1">Fotoğraftaki el yazısını metne çevir</p>
+        </button>
+
+        <button type="button" onclick="enterWorkspaceWithTab('tab-corrector')" class="process-dock-card glass-panel hover:bg-white/90 p-4 rounded-2xl text-left group cursor-pointer border border-white/85">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="dock-icon-box w-8 h-8 rounded-xl bg-coffee-600 text-cream-100 flex items-center justify-center text-xs"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+            <span class="text-xs font-bold text-coffee-400 group-hover:text-coffee-700 transition-colors">03</span>
+          </div>
+          <h4 class="font-bold text-xs sm:text-sm text-coffee-900">NLP Onarım</h4>
+          <p class="text-[11px] text-coffee-600 mt-0.5 line-clamp-1">Bozuk cümle ve paragrafları düzelt</p>
+        </button>
+
+        <button type="button" onclick="enterWorkspaceWithTab('tab-history')" class="process-dock-card glass-panel hover:bg-white/90 p-4 rounded-2xl text-left group cursor-pointer border border-white/85">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="dock-icon-box w-8 h-8 rounded-xl bg-coffee-900 text-cream-100 flex items-center justify-center text-xs"><i class="fa-solid fa-clock-rotate-left"></i></span>
+            <span class="text-xs font-bold text-coffee-400 group-hover:text-coffee-700 transition-colors">04</span>
+          </div>
+          <h4 class="font-bold text-xs sm:text-sm text-coffee-900">İşlem Geçmişi</h4>
+          <p class="text-[11px] text-coffee-600 mt-0.5 line-clamp-1">Kaydedilen tüm AI sonuçlarına eriş</p>
+        </button>
+      </div>
+
+      <!-- Alt Geliştirici İmzası (Tam Ortalı) -->
+      <footer class="w-full flex items-center justify-center text-center pt-1 px-4">
+        <div class="glass-panel px-5 py-2 rounded-full border border-white/80 shadow-sm">
+          <p class="text-xs text-coffee-800 font-medium">
+            <strong>Eslem Koca ve Ömer Can Gök tarafından yapıldı</strong> • Yapay zeka hata yapabilir; nihai kısım kullanıcı tarafından onaylanmalıdır.
+          </p>
+        </div>
+      </footer>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       2. ANA ÇALIŞMA ALANI (PORTAL UYUMLU MAIN WORKSPACE)
+       ===================================================================== -->
+  <div id="main-app" class="hidden relative z-10 min-h-screen portal-hero-bg flex flex-col justify-between overflow-x-hidden">
+    <!-- Arka Plan Mimari Işık Halkası (Giriş Ekranı ile Bütünlük Sağlar) -->
+    <div class="pointer-events-none fixed inset-0 flex items-center justify-center overflow-hidden z-0 opacity-55">
+      <div class="portal-ring-glow w-[520px] h-[520px] sm:w-[680px] sm:h-[680px] rounded-full border-[22px] border-white/65 shadow-[0_0_90px_rgba(255,255,255,0.85),inset_0_0_60px_rgba(111,78,55,0.16)] bg-gradient-to-b from-cream-50/75 via-blush-100/50 to-transparent"></div>
+    </div>
+
+    <!-- Üst Gezinme Çubuğu (LEXORA AI Portal Tarzı) -->
+    <header class="sticky top-0 z-30 glass-panel border-b border-white/80 px-4 sm:px-8 py-3">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <!-- Logo & Başlık -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-coffee-700 to-coffee-900 text-cream-100 flex items-center justify-center shadow-md">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+          </div>
+          <div>
+            <h1 class="font-serif font-extrabold tracking-wide text-base sm:text-lg text-coffee-900 leading-none">
+              LEXORA <span class="text-coffee-600 font-normal text-xs">AI STUDIO</span>
+            </h1>
+            <p class="text-[11px] text-coffee-600 mt-0.5">
+              Karakter, Sayı & Türkçe Metin Tanıma Çalışma Alanı
+            </p>
+          </div>
+        </div>
+
+        <!-- Kullanıcı Bilgisi ve Çıkış -->
+        <div class="flex items-center gap-2.5">
+          <button
+            type="button"
+            onclick="toggleStudioTheme()"
+            class="theme-toggle-btn w-9 h-9 rounded-full bg-white/80 hover:bg-white border border-blush-300 text-xs font-semibold text-coffee-900 shadow-sm transition flex items-center justify-center cursor-pointer"
+            title="Açık / Koyu Tema Değiştir"
+            aria-label="Tema Değiştir"
+          >
+            <i class="theme-toggle-icon fa-solid fa-moon"></i>
+          </button>
+          <button
+            type="button"
+            id="open-ai-settings-btn"
+            class="px-3.5 py-1.5 rounded-full bg-white/80 hover:bg-white border border-emerald-300 text-xs font-semibold text-emerald-900 shadow-sm transition flex items-center gap-1.5 cursor-pointer"
+            title="Yerleşik AI & İsteğe Bağlı API Ayarları"
+          >
+            <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
+            <span id="ai-engine-badge">Yerleşik AI Aktif</span>
+          </button>
+          <div class="hidden sm:flex items-center gap-2 px-3.5 py-1.5 rounded-full portal-glass-dark text-xs font-medium text-cream-100">
+            <i class="fa-solid fa-circle-user text-blush-200"></i>
+            <span id="active-user-badge">Misafir Kullanıcı</span>
+          </div>
+          <button
+            id="logout-btn"
+            class="px-4 py-2 rounded-full bg-coffee-800 hover:bg-coffee-900 text-cream-100 text-xs font-semibold shadow-sm transition flex items-center gap-1.5 cursor-pointer"
+            title="Giriş Ekranına Dön"
+          >
+            <i class="fa-solid fa-right-from-bracket"></i>
+            <span>Ana Vitrin</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Ana İçerik Alanı -->
+    <main class="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-8 py-6 flex-grow">
+      <!-- Portal Süreç Kartları Stilinde Sekme Seçici -->
+      <div class="glass-panel p-2 rounded-[2rem] mb-6 border border-white/85 shadow-glass grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+        <button
+          data-tab="tab-canvas"
+          class="tab-btn active-tab py-3 px-4 rounded-full text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2.5 bg-coffee-800 text-cream-100 shadow-md cursor-pointer"
+        >
+          <span class="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-bold">01</span>
+          <i class="fa-solid fa-paintbrush"></i>
+          <span>Çiz & Tanı</span>
+        </button>
+
+        <button
+          data-tab="tab-photo"
+          class="tab-btn py-3 px-4 rounded-full text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2.5 text-coffee-800 hover:bg-white/75 cursor-pointer"
+        >
+          <span class="px-2 py-0.5 rounded-full bg-blush-200/80 text-coffee-900 text-[10px] font-bold">02</span>
+          <i class="fa-solid fa-image"></i>
+          <span>Görsel & Fotoğraf OCR</span>
+        </button>
+
+        <button
+          data-tab="tab-corrector"
+          class="tab-btn py-3 px-4 rounded-full text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2.5 text-coffee-800 hover:bg-white/75 cursor-pointer"
+        >
+          <span class="px-2 py-0.5 rounded-full bg-blush-200/80 text-coffee-900 text-[10px] font-bold">03</span>
+          <i class="fa-solid fa-wand-sparkles"></i>
+          <span>NLP Metin Düzeltici</span>
+        </button>
+
+        <button
+          data-tab="tab-history"
+          class="tab-btn py-3 px-4 rounded-full text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2.5 text-coffee-800 hover:bg-white/75 cursor-pointer"
+        >
+          <span class="px-2 py-0.5 rounded-full bg-blush-200/80 text-coffee-900 text-[10px] font-bold">04</span>
+          <i class="fa-solid fa-clock-rotate-left"></i>
+          <span>İşlem Geçmişi</span>
+        </button>
+      </div>
+
+      <!-- =================================================================
+           SEKME 1: HARF, SAYI & EL YAZISI ÇİZİM TAHTASI
+           ================================================================= -->
+      <section id="tab-canvas" class="tab-content grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Sol Çizim Tahtası Paneli -->
+        <div class="lg:col-span-7 glass-panel rounded-3xl p-5 sm:p-6 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="font-serif text-xl font-bold text-coffee-800">Canlı Yapay Zeka Çizim Tahtası</h2>
+              <p class="text-xs text-coffee-600">Ekrana istediğiniz büyük/küçük harfi, sayıyı, el yazısı kelimeyi veya cümleyi çizin; canlı yapay zeka anında analiz etsin.</p>
+            </div>
+
+            <!-- Hızlı Örnek Çizimler -->
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] font-semibold text-coffee-500 mr-1">Örnek Çiz:</span>
+              <button type="button" onclick="drawPresetSample('A')" class="px-2.5 py-1 rounded-xl bg-blush-100 hover:bg-blush-200 text-coffee-800 text-xs font-bold border border-blush-300 transition cursor-pointer">A</button>
+              <button type="button" onclick="drawPresetSample('Ş')" class="px-2.5 py-1 rounded-xl bg-blush-100 hover:bg-blush-200 text-coffee-800 text-xs font-bold border border-blush-300 transition cursor-pointer">Ş</button>
+              <button type="button" onclick="drawPresetSample('5')" class="px-2.5 py-1 rounded-xl bg-blush-100 hover:bg-blush-200 text-coffee-800 text-xs font-bold border border-blush-300 transition cursor-pointer">5</button>
+              <button type="button" onclick="drawPresetSample('2026')" class="px-2.5 py-1 rounded-xl bg-blush-100 hover:bg-blush-200 text-coffee-800 text-xs font-bold border border-blush-300 transition cursor-pointer">2026</button>
+              <button type="button" onclick="drawPresetSample('Merhaba')" class="px-2.5 py-1 rounded-xl bg-blush-100 hover:bg-blush-200 text-coffee-800 text-xs font-bold border border-blush-300 transition cursor-pointer">Merhaba</button>
+            </div>
+          </div>
+
+          <!-- Fırça Kontrolleri -->
+          <div class="glass-card p-3 rounded-2xl mb-4 flex flex-wrap items-center justify-between gap-3">
+            <!-- Renk Seçici -->
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-coffee-700">Mürekkep:</span>
+              <button type="button" data-color="#4A3525" class="brush-color-btn w-7 h-7 rounded-full bg-[#4A3525] ring-2 ring-offset-2 ring-coffee-600 transition cursor-pointer" title="Koyu Kahve"></button>
+              <button type="button" data-color="#1E1E1E" class="brush-color-btn w-7 h-7 rounded-full bg-[#1E1E1E] transition cursor-pointer" title="Siyah"></button>
+              <button type="button" data-color="#9E4770" class="brush-color-btn w-7 h-7 rounded-full bg-[#9E4770] transition cursor-pointer" title="Gül Kurusu"></button>
+              <button type="button" data-color="#2B5B84" class="brush-color-btn w-7 h-7 rounded-full bg-[#2B5B84] transition cursor-pointer" title="Lacivert"></button>
+            </div>
+
+            <!-- Kalınlık Seçici -->
+            <div class="flex items-center gap-2">
+              <label for="brush-size" class="text-xs font-semibold text-coffee-700">Kalınlık:</label>
+              <input type="range" id="brush-size" min="4" max="24" value="10" class="w-24 accent-coffee-700 cursor-pointer" />
+              <span id="brush-size-label" class="text-xs font-bold text-coffee-800 w-7">10px</span>
+            </div>
+
+            <!-- Geri Al & Temizle -->
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="canvas-eraser-btn" class="px-3 py-1.5 rounded-xl bg-cream-200 hover:bg-cream-300 text-coffee-800 text-xs font-semibold transition flex items-center gap-1 cursor-pointer" title="Silgi Modunu Aç/Kapat">
+                <i class="fa-solid fa-eraser"></i>
+                <span>Silgi</span>
+              </button>
+              <button type="button" id="canvas-undo-btn" class="px-3 py-1.5 rounded-xl bg-cream-200 hover:bg-cream-300 text-coffee-800 text-xs font-semibold transition flex items-center gap-1 cursor-pointer">
+                <i class="fa-solid fa-rotate-left"></i>
+                <span>Geri Al</span>
+              </button>
+              <button type="button" id="canvas-download-btn" class="px-3 py-1.5 rounded-xl bg-cream-200 hover:bg-cream-300 text-coffee-800 text-xs font-semibold transition flex items-center gap-1 cursor-pointer" title="Çizimi PNG Olarak İndir">
+                <i class="fa-solid fa-download"></i>
+                <span>PNG</span>
+              </button>
+              <button type="button" id="canvas-clear-btn" class="px-3 py-1.5 rounded-xl bg-blush-200 hover:bg-blush-300 text-coffee-900 text-xs font-semibold transition flex items-center gap-1 cursor-pointer">
+                <i class="fa-solid fa-trash"></i>
+                <span>Temizle</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Responsive HTML5 Canvas Alanı -->
+          <div id="canvas-wrapper" class="relative w-full h-72 sm:h-80 rounded-2xl border-2 border-dashed border-blush-300 overflow-hidden canvas-grid-bg shadow-inner">
+            <canvas id="drawing-canvas" class="w-full h-full touch-none cursor-crosshair block"></canvas>
+            <div id="canvas-placeholder" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-coffee-400/70">
+              <i class="fa-solid fa-signature text-3xl mb-2"></i>
+              <span class="text-xs font-medium">Buraya bir harf, sayı veya kelime çizin...</span>
+            </div>
+          </div>
+
+          <!-- Tanıma Başlat Butonu -->
+          <button
+            type="button"
+            id="recognize-canvas-btn"
+            class="mt-4 w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-coffee-700 to-coffee-600 hover:from-coffee-800 hover:to-coffee-700 text-cream-100 font-semibold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <i class="fa-solid fa-brain"></i>
+            <span>Canlı Yapay Zeka ile Tanı ve Oku</span>
+          </button>
+        </div>
+
+        <!-- Sağ Sonuç Paneli -->
+        <div class="lg:col-span-5 glass-panel rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-serif text-xl font-bold text-coffee-800">Canlı AI Analiz Sonucu</h3>
+              <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold border border-emerald-200 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                Yerleşik Neural OCR AI
+              </span>
+            </div>
+
+            <!-- Yükleniyor Göstergesi -->
+            <div id="canvas-loading" class="hidden py-14 flex flex-col items-center justify-center text-center">
+              <div class="w-12 h-12 rounded-full border-4 border-blush-200 border-t-coffee-700 animate-spin mb-3"></div>
+              <p class="text-sm font-semibold text-coffee-800">Yerleşik yapay zeka çizimi okuyor...</p>
+              <p class="text-xs text-coffee-500 mt-1">Harf, sayı, el yazısı kelime ve cümle yapısı çözümleniyor</p>
+            </div>
+
+            <!-- Boş Durum -->
+            <div id="canvas-empty-result" class="glass-card rounded-2xl p-8 text-center my-4">
+              <div class="w-14 h-14 mx-auto rounded-2xl bg-blush-100 text-coffee-600 flex items-center justify-center mb-3">
+                <i class="fa-solid fa-robot text-2xl"></i>
+              </div>
+              <h4 class="font-semibold text-sm text-coffee-800">Bağımsız Yapay Zeka Hazır</h4>
+              <p class="text-xs text-coffee-600 mt-1 leading-relaxed">
+                Harici sunucu veya API anahtarı gerektirmeden tarayıcı içindeki sinir ağı OCR modeliyle çizdiğiniz her harfi, sayıyı ve kelimeyi anında algılar.
+              </p>
+            </div>
+
+            <!-- Sonuç Kartı -->
+            <div id="canvas-result-box" class="hidden space-y-4">
+              <div class="glass-card rounded-2xl p-5 text-center border-2 border-blush-300 bg-gradient-to-b from-cream-50 to-blush-50">
+                <span id="canvas-res-type" class="inline-block px-3 py-1 rounded-full bg-coffee-700 text-cream-100 text-[11px] font-bold uppercase tracking-wider mb-2">
+                  HARF
+                </span>
+                <div id="canvas-res-text" class="font-serif text-4xl sm:text-5xl font-bold text-coffee-900 my-2 break-words">
+                  A
+                </div>
+                <div class="mt-3 flex items-center justify-center gap-2">
+                  <span class="text-xs text-coffee-600 font-medium">AI Güven Oranı:</span>
+                  <span id="canvas-res-confidence" class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-bold">
+                    %98.5
+                  </span>
+                </div>
+              </div>
+
+              <!-- Düzeltilmiş / Tamamlanmış Hali -->
+              <div class="glass-card rounded-2xl p-4">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-coffee-500 mb-1">Düzgün / Kurallı Karşılığı</h4>
+                <p id="canvas-res-clean" class="text-base font-semibold text-coffee-800">A</p>
+                <p id="canvas-res-explanation" class="text-xs text-coffee-600 mt-1.5 leading-relaxed"></p>
+              </div>
+
+              <!-- Alternatif Tahminler -->
+              <div class="glass-card rounded-2xl p-4">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-coffee-500 mb-2">Alternatif AI Yorumları</h4>
+                <div id="canvas-res-alternatives" class="flex flex-wrap gap-2"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-blush-200 flex items-center justify-between text-[11px] text-coffee-500">
+            <span>Bağımsız Neural OCR • Sınırsız Harf, Sayı & Kelime</span>
+            <button type="button" id="copy-canvas-res-btn" class="hidden text-coffee-700 hover:text-coffee-900 font-semibold flex items-center gap-1 cursor-pointer">
+              <i class="fa-regular fa-copy"></i> Kopyala
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           SEKME 2: CANLI YAPAY ZEKA FOTOĞRAF & GÖRSEL OKUMA (OCR)
+           ================================================================= -->
+      <section id="tab-photo" class="tab-content hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Sol: Fotoğraf Yükleme Alanı -->
+          <div class="lg:col-span-6 glass-panel rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="font-serif text-xl font-bold text-coffee-800">Canlı AI Fotoğraf & El Yazısı Okuyucu</h2>
+                <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Yerleşik OCR AI</span>
+              </div>
+              <p class="text-xs text-coffee-600 mt-1">
+                El yazısı not, defter sayfası, ekran görüntüsü veya kötü yazılmış metin fotoğrafı yükleyin. Yerleşik yapay zeka görseldeki her şeyi okuyup düzgün hale getirsin.
+              </p>
+
+              <!-- Sürükle Bırak Yükleme Kutusu -->
+              <label
+                for="photo-input"
+                id="drop-zone"
+                class="mt-4 block border-2 border-dashed border-blush-300 hover:border-coffee-600 rounded-3xl p-6 text-center bg-cream-50/70 hover:bg-blush-50/70 transition cursor-pointer"
+              >
+                <input type="file" id="photo-input" accept="image/*" class="hidden" />
+                <div id="photo-upload-prompt" class="py-8">
+                  <div class="w-16 h-16 mx-auto rounded-2xl bg-blush-100 text-coffee-700 flex items-center justify-center mb-3">
+                    <i class="fa-solid fa-cloud-arrow-up text-2xl"></i>
+                  </div>
+                  <p class="text-sm font-semibold text-coffee-800">Fotoğraf Seçin veya Buraya Sürükleyin</p>
+                  <p class="text-xs text-coffee-500 mt-1">PNG, JPG, WEBP desteklenir (El yazısı, harf, sayı, cümle, paragraf)</p>
+                </div>
+
+                <!-- Önizleme Görseli -->
+                <div id="photo-preview-wrapper" class="hidden relative">
+                  <img id="photo-preview-img" src="" alt="Yüklenen Görsel" class="max-h-72 mx-auto rounded-2xl shadow-sm object-contain" />
+                  <span class="mt-2 inline-block text-xs font-medium text-coffee-600 underline">Farklı bir fotoğraf seçmek için tıklayın</span>
+                </div>
+              </label>
+
+              <!-- Kamerayla Canlı Fotoğraf Çekme Alanı -->
+              <div class="mt-3 glass-card p-3.5 rounded-2xl space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-coffee-800 flex items-center gap-1.5">
+                    <i class="fa-solid fa-video text-coffee-600"></i>
+                    Canlı Kamera ile Belge / El Yazısı Çek
+                  </span>
+                  <div class="flex items-center gap-2">
+                    <button type="button" id="toggle-camera-btn" class="px-3 py-1.5 rounded-xl bg-blush-100 hover:bg-blush-200 text-coffee-900 border border-blush-300 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
+                      <i class="fa-solid fa-camera"></i>
+                      <span>Kamerayı Aç</span>
+                    </button>
+                    <button type="button" id="capture-camera-btn" class="hidden px-3 py-1.5 rounded-xl bg-coffee-800 hover:bg-coffee-900 text-cream-100 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
+                      <i class="fa-solid fa-circle-dot"></i>
+                      <span>Kare Çek</span>
+                    </button>
+                  </div>
+                </div>
+                <div id="camera-stream-box" class="hidden rounded-2xl overflow-hidden border border-blush-300 bg-coffee-900/90">
+                  <video id="camera-video" autoplay playsinline class="w-full max-h-64 object-cover"></video>
+                </div>
+              </div>
+
+              <!-- Opsiyonel Ek AI Yönergesi -->
+              <div class="mt-4 glass-card p-3.5 rounded-2xl">
+                <label for="photo-custom-prompt" class="block text-xs font-bold text-coffee-800 mb-1.5">
+                  <i class="fa-solid fa-sparkles text-coffee-600 mr-1"></i>
+                  Yapay Zekaya Özel Not (İsteğe Bağlı)
+                </label>
+                <input
+                  type="text"
+                  id="photo-custom-prompt"
+                  placeholder="Örn: El yazısı çok karışık, eksik harfleri tamamlayarak paragraf haline getir..."
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-blush-300 text-xs text-coffee-800 placeholder-coffee-400 focus:outline-none focus:ring-1 focus:ring-coffee-600"
+                />
+              </div>
+            </div>
+
+            <button
+              type="button"
+              id="analyze-photo-btn"
+              class="mt-5 w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-coffee-700 to-coffee-600 hover:from-coffee-800 hover:to-coffee-700 text-cream-100 font-semibold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <i class="fa-solid fa-brain"></i>
+              <span>Canlı Yapay Zeka ile Fotoğrafı Oku ve Düzelt</span>
+            </button>
+          </div>
+
+          <!-- Sağ: Fotoğraf OCR & Düzeltilmiş Metin Sonucu -->
+          <div class="lg:col-span-6 glass-panel rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <h3 class="font-serif text-xl font-bold text-coffee-800">Canlı AI Okuma & Onarım Çıktısı</h3>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" id="send-photo-to-corrector-btn" class="hidden px-3 py-1.5 rounded-xl bg-cream-200 hover:bg-cream-300 text-coffee-800 text-xs font-semibold transition flex items-center gap-1 cursor-pointer">
+                    <i class="fa-solid fa-share"></i> Düzelticiye Gönder
+                  </button>
+                  <button type="button" id="copy-photo-res-btn" class="hidden px-3 py-1.5 rounded-xl bg-blush-100 hover:bg-blush-200 text-coffee-800 text-xs font-semibold transition flex items-center gap-1 cursor-pointer">
+                    <i class="fa-regular fa-copy"></i> Düzgün Metni Kopyala
+                  </button>
+                </div>
+              </div>
+
+              <!-- Yükleniyor -->
+              <div id="photo-loading" class="hidden py-16 flex flex-col items-center justify-center text-center">
+                <div class="w-12 h-12 rounded-full border-4 border-blush-200 border-t-coffee-700 animate-spin mb-3"></div>
+                <p class="text-sm font-semibold text-coffee-800">Canlı yapay zeka fotoğrafı inceliyor...</p>
+                <p class="text-xs text-coffee-500 mt-1">Tüm harfler, sayılar ve bozuk cümleler kurallı Türkçeye dönüştürülüyor</p>
+              </div>
+
+              <!-- Boş Durum -->
+              <div id="photo-empty-result" class="glass-card rounded-2xl p-10 text-center my-6">
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-cream-200 text-coffee-600 flex items-center justify-center mb-3">
+                  <i class="fa-solid fa-file-lines text-2xl"></i>
+                </div>
+                <h4 class="font-semibold text-sm text-coffee-800">Fotoğraf Okuma Sonucu Bekleniyor</h4>
+                <p class="text-xs text-coffee-600 mt-1">Sol panelden bir fotoğraf yükleyin veya kamerayla çekin.</p>
+              </div>
+
+              <!-- Fotoğraf OCR Sonuç Kutusu -->
+              <div id="photo-result-box" class="hidden space-y-4">
+                <div class="glass-card rounded-2xl p-4 border border-blush-200">
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-coffee-500">Ham Okunan Metin (OCR)</span>
+                    <span id="photo-res-confidence" class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-bold">%85.0</span>
+                  </div>
+                  <p id="photo-raw-output" class="text-xs text-coffee-700 leading-relaxed whitespace-pre-wrap"></p>
+                </div>
+
+                <div class="glass-card rounded-2xl p-5 border-2 border-blush-300 bg-gradient-to-b from-cream-50 to-blush-50">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 block mb-1.5">Düzeltilmiş & Kurallı Metin</span>
+                  <p id="photo-clean-output" class="text-sm font-semibold text-coffee-900 leading-relaxed whitespace-pre-wrap"></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           SEKME 3: CANLI YAPAY ZEKA METİN DÜZELTİCİ (NLP)
+           ================================================================= -->
+      <section id="tab-corrector" class="tab-content hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Sol: Bozuk Metin Girişi -->
+          <div class="lg:col-span-6 glass-panel rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+            <div>
+              <h2 class="font-serif text-xl font-bold text-coffee-800">Canlı AI Metin Düzeltici</h2>
+              <p class="text-xs text-coffee-600 mt-1">Bozuk, eksik harfli, bitişik veya noktalama işaretsiz Türkçe metinleri onarın.</p>
+
+              <!-- Örnek Metin Butonları -->
+              <div class="flex flex-wrap items-center gap-2 mt-3 mb-3">
+                <button type="button" onclick="loadMessySample(1)" class="px-3 py-1 rounded-full bg-blush-100 hover:bg-blush-200 text-coffee-800 text-xs font-semibold border border-blush-300 transition cursor-pointer">Örnek 1</button>
+                <button type="button" onclick="loadMessySample(2)" class="px-3 py-1 rounded-full bg-blush-100 hover:bg-blush-200 text-coffee-800 text-xs font-semibold border border-blush-300 transition cursor-pointer">Örnek 2</button>
+                <button type="button" onclick="loadMessySample(3)" class="px-3 py-1 rounded-full bg-blush-100 hover:bg-blush-200 text-coffee-800 text-xs font-semibold border border-blush-300 transition cursor-pointer">Örnek 3</button>
+                <button type="button" id="clear-messy-btn" class="px-3 py-1 rounded-full bg-cream-200 hover:bg-cream-300 text-coffee-800 text-xs font-semibold transition cursor-pointer">Temizle</button>
+              </div>
+
+              <textarea
+                id="messy-text-input"
+                rows="7"
+                placeholder="Örn: merhaba bne eslem koca yapay zeka oeparatöeü"
+                class="w-full p-4 rounded-2xl bg-cream-50/90 border border-blush-300 text-sm text-coffee-900 placeholder-coffee-400 focus:outline-none focus:ring-2 focus:ring-coffee-600 resize-none"
+              ></textarea>
+
+              <div class="mt-2 flex items-center justify-between text-[11px] text-coffee-500">
+                <span id="messy-char-count">0 karakter • 0 kelime</span>
+                <span>Damerau-Levenshtein + Türkçe NLP</span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              id="fix-text-btn"
+              class="mt-4 w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-coffee-700 to-coffee-600 hover:from-coffee-800 hover:to-coffee-700 text-cream-100 font-semibold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <i class="fa-solid fa-wand-magic-sparkles"></i>
+              <span>Metni Yapay Zeka ile Düzelt</span>
+            </button>
+          </div>
+
+          <!-- Sağ: Düzeltilmiş Çıktı & İstatistikler -->
+          <div class="lg:col-span-6 glass-panel rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <h3 class="font-serif text-xl font-bold text-coffee-800">Düzeltilmiş Metin</h3>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" id="copy-fixed-text-btn" class="hidden px-3 py-1.5 rounded-xl bg-blush-100 hover:bg-blush-200 text-coffee-800 text-xs font-semibold transition flex items-center gap-1 cursor-pointer">
+                    <i class="fa-regular fa-copy"></i> Kopyala
+                  </button>
+                  <button type="button" id="download-fixed-text-btn" class="hidden px-3 py-1.5 rounded-xl bg-cream-200 hover:bg-cream-300 text-coffee-800 text-xs font-semibold transition flex items-center gap-1 cursor-pointer">
+                    <i class="fa-solid fa-download"></i> İndir
+                  </button>
+                </div>
+              </div>
+
+              <!-- Yükleniyor -->
+              <div id="text-loading" class="hidden py-16 flex flex-col items-center justify-center text-center">
+                <div class="w-12 h-12 rounded-full border-4 border-blush-200 border-t-coffee-700 animate-spin mb-3"></div>
+                <p class="text-sm font-semibold text-coffee-800">Türkçe NLP motoru metni onarıyor...</p>
+              </div>
+
+              <!-- Boş Durum -->
+              <div id="text-empty-result" class="glass-card rounded-2xl p-10 text-center my-6">
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-blush-100 text-coffee-600 flex items-center justify-center mb-3">
+                  <i class="fa-solid fa-spell-check text-2xl"></i>
+                </div>
+                <h4 class="font-semibold text-sm text-coffee-800">Düzeltme Sonucu Bekleniyor</h4>
+                <p class="text-xs text-coffee-600 mt-1">Sol panele bozuk bir cümle yazıp düzeltme butonuna tıklayın.</p>
+              </div>
+
+              <!-- Sonuç Kutusu -->
+              <div id="text-result-box" class="hidden space-y-4">
+                <div class="glass-card rounded-2xl p-5 border-2 border-blush-300 bg-gradient-to-b from-cream-50 to-blush-50">
+                  <p id="fixed-text-output" class="text-base font-semibold text-coffee-900 leading-relaxed whitespace-pre-wrap"></p>
+                </div>
+
+                <div class="grid grid-cols-3 gap-3 text-center">
+                  <div class="glass-card rounded-2xl p-3">
+                    <span id="stat-letters" class="text-xl font-bold text-coffee-900 block">0</span>
+                    <span class="text-[11px] text-coffee-600">Harf</span>
+                  </div>
+                  <div class="glass-card rounded-2xl p-3">
+                    <span id="stat-digits" class="text-xl font-bold text-coffee-900 block">0</span>
+                    <span class="text-[11px] text-coffee-600">Rakam</span>
+                  </div>
+                  <div class="glass-card rounded-2xl p-3">
+                    <span id="stat-words" class="text-xl font-bold text-coffee-900 block">0</span>
+                    <span class="text-[11px] text-coffee-600">Kelime</span>
+                  </div>
+                </div>
+
+                <div class="glass-card rounded-2xl p-4">
+                  <h4 class="text-xs font-bold uppercase tracking-wider text-coffee-500 mb-2">Yapılan Düzeltmeler</h4>
+                  <ul id="corrections-list" class="space-y-1.5 text-xs text-coffee-800"></ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           SEKME 4: İŞLEM GEÇMİŞİ
+           ================================================================= -->
+      <section id="tab-history" class="tab-content hidden glass-panel rounded-3xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="font-serif text-xl font-bold text-coffee-800">İşlem Geçmişi</h2>
+            <p class="text-xs text-coffee-600">Çizim, OCR ve Metin Düzeltici çıktılarınız burada saklanır.</p>
+          </div>
+          <button type="button" id="clear-history-btn" class="px-3.5 py-2 rounded-xl bg-blush-200 hover:bg-blush-300 text-coffee-900 text-xs font-semibold transition cursor-pointer">
+            <i class="fa-solid fa-trash mr-1"></i> Geçmişi Temizle
+          </button>
+        </div>
+        <div id="history-empty-state" class="glass-card rounded-2xl p-10 text-center">
+          <i class="fa-solid fa-clock-rotate-left text-3xl text-coffee-400 mb-2"></i>
+          <p class="text-sm font-semibold text-coffee-800">Henüz kayıtlı işlem yok.</p>
+        </div>
+        <div id="history-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4"></div>
+      </section>
+    </main>
+
+    <!-- Alt Geliştirici İmzası (Tam Ortalı) -->
+    <footer class="relative z-10 w-full flex items-center justify-center text-center py-3 px-4">
+      <div class="glass-panel px-5 py-2 rounded-full border border-white/80 shadow-sm">
+        <p class="text-xs text-coffee-800 font-medium">
+          <strong>Eslem Koca ve Ömer Can Gök tarafından yapıldı</strong> • Yapay zeka hata yapabilir; nihai kısım kullanıcı tarafından onaylanmalıdır.
+        </p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- İsteğe Bağlı Bulut AI Ayarları Modalı -->
+  <div id="ai-settings-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-coffee-900/50 backdrop-blur-sm p-4">
+    <div class="glass-panel rounded-3xl p-6 max-w-md w-full border border-white/85 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-serif text-xl font-bold text-coffee-900">AI Motor Ayarları</h3>
+        <button type="button" id="close-ai-settings-btn" class="w-8 h-8 rounded-full bg-blush-100 hover:bg-blush-200 text-coffee-900 flex items-center justify-center cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <p class="text-xs text-coffee-700 leading-relaxed">
+        Uygulama varsayılan olarak <strong>Yerleşik Neural OCR & Türkçe NLP</strong> ile API anahtarı olmadan çalışır. İsterseniz aşağıya kendi Gemini API anahtarınızı ekleyerek bulut desteğini açabilirsiniz.
+      </p>
+      <input type="password" id="user-gemini-key-input" placeholder="İsteğe bağlı Gemini API anahtarı..." class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-blush-300 text-xs text-coffee-900 focus:outline-none focus:ring-2 focus:ring-coffee-600" />
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" id="clear-gemini-key-btn" class="px-4 py-2 rounded-xl bg-blush-100 hover:bg-blush-200 text-coffee-900 text-xs font-semibold cursor-pointer">Yerleşik Moda Dön</button>
+        <button type="button" id="save-gemini-key-btn" class="px-4 py-2 rounded-xl bg-coffee-800 hover:bg-coffee-900 text-cream-100 text-xs font-semibold cursor-pointer">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Depolama Anahtarları & Tema Yönetimi
+    const STORAGE_THEME_KEY = "lexora_ai_theme_v1";
+    const STORAGE_API_KEY = "lexora_ai_gemini_key_v1";
+    const STORAGE_HISTORY_KEY = "lexora_ai_history_v1";
+    const MODEL_NAME = "gemini-2.5-flash";
+
+    function applyStudioTheme(theme) {
+      const isDark = theme === "dark";
+      document.body.classList.toggle("dark-theme", isDark);
+      document.querySelectorAll(".theme-toggle-icon").forEach((icon) => {
+        icon.className = isDark
+          ? "theme-toggle-icon fa-solid fa-sun text-amber-300"
+          : "theme-toggle-icon fa-solid fa-moon";
+      });
+    }
+
+    // Yerleşik Türkçe NLP & Bozuk Metin Onarım Motoru (Bitişik Kelime Ayırma + Türkçe Karakter Duyarlı Damerau-Levenshtein)
+    function normalizeTurkishASCII(str) {
+      return String(str || "")
+        .toLocaleLowerCase("tr-TR")
+        .replace(/ç/g, "c")
+        .replace(/ğ/g, "g")
+        .replace(/ı/g, "i")
+        .replace(/ö/g, "o")
+        .replace(/ş/g, "s")
+        .replace(/ü/g, "u");
+    }
+
+    function levenshteinDistance(a, b) {
+      const m = a.length;
+      const n = b.length;
+      if (m === 0) return n;
+      if (n === 0) return m;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+          // Yan yana harf yer değiştirmesini (örn: bne -> ben, oe -> eo) tek hata olarak say
+          if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+            dp[i][j] = Math.min(dp[i][j], dp[i - 2][j - 2] + 1);
+          }
+        }
+      }
+      return dp[m][n];
+    }
+
+    function splitJoinedTurkishWords(token) {
+      const clean = token.toLocaleLowerCase("tr-TR");
+      if (clean.length < 6) return null;
+      const vocab = [
+        "bugün", "okulda", "okula", "gittim", "geldik", "yapay", "zeka", "projesi", "projemiz",
+        "dersinde", "harf", "sayıları", "tanıyan", "bir", "web", "sitesi", "yaptık", "çok",
+        "güzel", "çalışıyor", "öğrenci", "öğretmen", "kitap", "defter", "yazı", "metin", "her",
+        "şey", "zaman", "yarın", "akşam", "sabah", "ödev", "model", "eğitim", "kelime", "cümle",
+        "proje", "geliştirici", "operatörü", "stüdyo", "merhaba", "dünya", "sınıf", "sınav",
+        "öğrendim", "öğrendik", "yaptım", "geldim", "gittim", "gördüm", "biliyorum", "ve", "ile", "ama"
+      ];
+      for (let i = 3; i <= clean.length - 2; i++) {
+        const left = clean.slice(0, i);
+        const right = clean.slice(i);
+        if (vocab.includes(left) && vocab.includes(right)) {
+          return `${left} ${right}`;
+        }
+      }
+      return null;
+    }
+
+    function runBuiltinTurkishNLP(rawInput) {
+      const changes = [];
+      const dictionary = {
+        bgn: "bugün", bugun: "bugün", bufun: "bugün", yrn: "yarın", yarin: "yarın",
+        bne: "ben", ebn: "ben", bebn: "ben", ben: "ben", sne: "sen", sen: "sen",
+        bzi: "biz", biz: "biz", szi: "siz", siz: "siz",
+        sey: "şey", şey: "şey", sye: "şey",
+        iligli: "ilgili", ilgl: "ilgili", ilgili: "ilgili",
+        bircok: "birçok", birçok: "birçok",
+        ogrendim: "öğrendim", ogrendik: "öğrendik",
+        kendimi: "kendimi", kendim: "kendim", kendm: "kendim", kendşmş: "kendimi", kendsms: "kendimi",
+        iyiyim: "iyiyim", iyiim: "iyiyim", iyim: "iyiyim",
+        operatorlugu: "operatörlüğü", operatörlüğü: "operatörlüğü",
+        seninle: "seninle", seninse: "seninle", benimle: "benimle", bizimle: "bizimle", sizinle: "sizinle", onunla: "onunla",
+        birlikte: "birlikte", beraber: "beraber", naber: "naber", nbr: "naber",
+        ev: "ev", ve: "ve", de: "de", da: "da", ile: "ile",
+        slm: "selam", selam: "selam",
+        mrhaba: "merhaba", merhba: "merhaba", mrb: "merhaba", mrhb: "merhaba", merhaba: "merhaba",
+        nslsn: "nasılsın", nasilsin: "nasılsın", iyim: "iyiyim",
+        tskr: "teşekkürler", tesekkur: "teşekkür", tesekkurler: "teşekkürler",
+        zka: "zeka", zeka: "zeka", yapay: "yapay",
+        projmz: "projemiz", proje: "proje",
+        gelistirici: "geliştirici", gelistrci: "geliştirici",
+        operator: "operatör", operatoru: "operatörü", operatore: "operatörü", oeparatoeu: "operatörü", oeparatoru: "operatörü",
+        muhendis: "mühendis", muhendisi: "mühendisi",
+        icin: "için", icn: "için",
+        saylari: "sayıları", sayilari: "sayıları",
+        tanyan: "tanıyan", taniyan: "tanıyan",
+        bi: "bir", bir: "bir",
+        stesi: "sitesi", studyosu: "stüdyosu",
+        hazrladik: "hazırladık", hazirladik: "hazırladık",
+        ylnda: "yılında", yilinda: "yılında",
+        cok: "çok", ck: "çok", guzl: "güzel", guzel: "güzel", gzl: "güzel",
+        olcak: "olacak", olck: "olacak",
+        dersnde: "dersinde", ders: "ders",
+        yptk: "yaptık", yaptik: "yaptık",
+        calisiyo: "çalışıyor", calisiyor: "çalışıyor",
+        egitim: "eğitim", yptrcaz: "yaptıracağız", egittirerek: "eğittirerek",
+        cikartmasini: "çıkartmasını", isticez: "isteyeceğiz",
+        dogru: "doğru", bulyor: "buluyor", yptir: "yaptır",
+        persembeye: "perşembeye", kadr: "kadar",
+        fotograf: "fotoğraf", ykleyerek: "yükleyerek", egit: "eğit",
+        ktu: "kötü", yazilan: "yazılan", kelimeleri: "kelimeleri", duzgun: "düzgün",
+        omer: "Ömer", eslem: "Eslem", can: "Can", gok: "Gök", koca: "Koca",
+        ornek: "örnek", ornegi: "örneği", yazisi: "yazısı",
+        basariyla: "başarıyla", tanitan: "tanıtan", tamamladi: "tamamladı",
+        ogrenci: "öğrenci", ogretmen: "öğretmen", turkce: "Türkçe",
+        kitp: "kitap", okl: "okul", bilgisyr: "bilgisayar",
+        dunya: "dünya", bugun: "bugün", yapiyorum: "yapıyorum", yapiyoruz: "yapıyoruz",
+      };
+
+      const candidateTargets = Array.from(new Set(Object.values(dictionary)));
+
+      const tokens = rawInput.trim().split(/\s+/);
+      const fixedTokens = tokens.map((tok) => {
+        const match = tok.match(/^([^\wçğıöşüÇĞİÖŞÜ]*)([\wçğıöşüÇĞİÖŞÜ]+)([^\wçğıöşüÇĞİÖŞÜ]*)$/i);
+        if (!match) return tok;
+        const [, prefix, core, suffix] = match;
+        const lower = core.toLocaleLowerCase("tr-TR");
+        const asciiLower = normalizeTurkishASCII(core);
+
+        if (dictionary[lower]) {
+          const replacement = dictionary[lower];
+          if (replacement !== core && replacement.toLocaleLowerCase("tr-TR") !== lower) {
+            changes.push(`"${core}" → "${replacement}"`);
+          } else if (replacement !== core) {
+            changes.push(`"${core}" → "${replacement}"`);
+          }
+          return `${prefix}${replacement}${suffix}`;
+        }
+
+        if (dictionary[asciiLower]) {
+          const replacement = dictionary[asciiLower];
+          if (replacement !== core) {
+            changes.push(`"${core}" → "${replacement}"`);
+          }
+          return `${prefix}${replacement}${suffix}`;
+        }
+
+        if (dictionary[asciiLower]) {
+          const replacement = dictionary[asciiLower];
+          changes.push(`"${core}" → "${replacement}"`);
+          return `${prefix}${replacement}${suffix}`;
+        }
+
+        const joinedSplit = splitJoinedTurkishWords(lower);
+        if (joinedSplit) {
+          changes.push(`"${core}" → "${joinedSplit}" (ayrıldı)`);
+          return `${prefix}${joinedSplit}${suffix}`;
+        }
+
+        if (lower.length >= 3) {
+          let bestWord = null;
+          let bestScore = Infinity;
+          for (const cand of candidateTargets) {
+            const candLower = cand.toLocaleLowerCase("tr-TR");
+            const candAscii = normalizeTurkishASCII(cand);
+            if (Math.abs(candLower.length - lower.length) > 2) continue;
+
+            const dRaw = levenshteinDistance(lower, candLower);
+            const dAscii = levenshteinDistance(asciiLower, candAscii);
+            const d = Math.min(dRaw, dAscii + 0.15);
+            const maxAllowed = lower.length <= 4 ? 1.2 : lower.length <= 7 ? 2.2 : 3.2;
+            if (dRaw > 0 && d <= maxAllowed && d < bestScore) {
+              bestScore = d;
+              bestWord = cand;
+            }
+          }
+          if (bestWord) {
+            changes.push(`"${core}" → "${bestWord}" (benzerlik)`);
+            return `${prefix}${bestWord}${suffix}`;
+          }
+        }
+
+        return tok;
+      });
+
+      let corrected = fixedTokens.join(" ");
+      corrected = corrected.replace(/\bbir\s+çok\b/gi, (m) => {
+        changes.push(`"${m}" → "birçok"`);
+        return "birçok";
+      });
+      corrected = corrected.replace(/\s+(ama|fakat|ancak|çünkü)\s+/gi, ", $1 ");
+      if (corrected.length > 0) {
+        corrected = corrected.charAt(0).toLocaleUpperCase("tr-TR") + corrected.slice(1);
+      }
+      if (corrected && !/[.!?]$/.test(corrected)) {
+        const isQuestion = /\b(mi|mı|mu|mü|nasıl|neden|niçin|kim|ne zaman|nerede)\b/i.test(corrected);
+        corrected += isQuestion ? "?" : ".";
+      }
+
+      const letterCount = (corrected.match(/[a-zA-ZçğıöşüÇĞİÖŞÜ]/g) || []).length;
+      const digitCount = (corrected.match(/\d/g) || []).length;
+      const wordCount = corrected.trim() ? corrected.trim().split(/\s+/).length : 0;
+
+      return {
+        correctedText: corrected,
+        letterCount,
+        digitCount,
+        wordCount,
+        changes,
+      };
+    }
+
+    // İşlem Geçmişi Yönetimi
+    let activityHistory = [];
+    try {
+      activityHistory = JSON.parse(localStorage.getItem(STORAGE_HISTORY_KEY) || "[]");
+    } catch (e) {
+      activityHistory = [];
+    }
+
+    function renderActivityHistory() {
+      const listEl = document.getElementById("history-list");
+      const emptyEl = document.getElementById("history-empty-state");
+      if (!listEl || !emptyEl) return;
+
+      if (!activityHistory.length) {
+        listEl.innerHTML = "";
+        emptyEl.classList.remove("hidden");
+        return;
+      }
+
+      emptyEl.classList.add("hidden");
+      listEl.innerHTML = activityHistory
+        .map(
+          (item, i) => `
+          <div class="glass-card rounded-2xl p-4 flex flex-col justify-between gap-3 border border-blush-200">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="px-2.5 py-0.5 rounded-full bg-blush-100 text-coffee-900 text-[10px] font-bold">${item.module}</span>
+                <span class="text-[10px] text-coffee-500">${item.time}</span>
+              </div>
+              <p class="text-[11px] text-coffee-500 line-clamp-1">${item.input}</p>
+              <p class="text-xs font-semibold text-coffee-900 mt-1 break-words">${item.output}</p>
+            </div>
+            <div class="flex items-center gap-2 pt-2 border-t border-blush-200/70">
+              <button type="button" data-hist-copy="${i}" class="hist-copy-btn flex-1 py-1.5 rounded-xl bg-blush-100 hover:bg-blush-200 text-coffee-900 text-[11px] font-semibold transition cursor-pointer">
+                <i class="fa-regular fa-copy mr-1"></i>Kopyala
+              </button>
+              <button type="button" data-hist-open="${i}" class="hist-open-btn flex-1 py-1.5 rounded-xl bg-coffee-800 hover:bg-coffee-900 text-cream-100 text-[11px] font-semibold transition cursor-pointer">
+                <i class="fa-solid fa-share mr-1"></i>Düzelticide Aç
+              </button>
+            </div>
+          </div>`
+        )
+        .join("");
+
+      listEl.querySelectorAll(".hist-copy-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const i = parseInt(btn.getAttribute("data-hist-copy"), 10);
+          if (activityHistory[i]) copyToClipboard(activityHistory[i].output);
+        });
+      });
+
+      listEl.querySelectorAll(".hist-open-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const i = parseInt(btn.getAttribute("data-hist-open"), 10);
+          const entry = activityHistory[i];
+          if (!entry) return;
+          const inputBox = document.getElementById("messy-text-input");
+          if (inputBox) {
+            inputBox.value = entry.output;
+            if (typeof updateMessyStats === "function") updateMessyStats();
+          }
+          document.querySelector('.tab-btn[data-tab="tab-corrector"]')?.click();
+          showToast("Kayıt Metin Düzeltici sekmesine aktarıldı.", "info");
+        });
+      });
+    }
+
+    // İsteğe Bağlı Bulut API Ayar Penceresi & Gemini Çağrı Yardımcısı
+    function updateAiEngineBadge() {
+      const savedKey = (localStorage.getItem(STORAGE_API_KEY) || "").trim();
+      const badge = document.getElementById("ai-engine-badge");
+      if (badge) {
+        badge.textContent = savedKey ? "Hibrit Cloud + Yerleşik AI" : "Yerleşik AI Aktif";
+      }
+    }
+    updateAiEngineBadge();
+
+    async function callGeminiWithRetry(payload) {
+      const apiKey = (localStorage.getItem(STORAGE_API_KEY) || "").trim();
+      if (!apiKey) throw new Error("No Gemini API key configured");
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error(`Gemini API HTTP ${res.status}`);
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) throw new Error("Empty Gemini response");
+      return text;
+    }
+
+    const aiSettingsModal = document.getElementById("ai-settings-modal");
+    document.getElementById("open-ai-settings-btn")?.addEventListener("click", () => {
+      const input = document.getElementById("user-gemini-key-input");
+      if (input) input.value = localStorage.getItem(STORAGE_API_KEY) || "";
+      aiSettingsModal?.classList.remove("hidden");
+    });
+    document.getElementById("close-ai-settings-btn")?.addEventListener("click", () => {
+      aiSettingsModal?.classList.add("hidden");
+    });
+    document.getElementById("save-gemini-key-btn")?.addEventListener("click", () => {
+      const val = (document.getElementById("user-gemini-key-input")?.value || "").trim();
+      if (val) {
+        localStorage.setItem(STORAGE_API_KEY, val);
+        showToast("Gemini API anahtarı kaydedildi (Hibrit mod aktif).", "success");
+      } else {
+        localStorage.removeItem(STORAGE_API_KEY);
+        showToast("Yerleşik AI modu aktif.", "info");
+      }
+      updateAiEngineBadge();
+      aiSettingsModal?.classList.add("hidden");
+    });
+    document.getElementById("clear-gemini-key-btn")?.addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_API_KEY);
+      const input = document.getElementById("user-gemini-key-input");
+      if (input) input.value = "";
+      updateAiEngineBadge();
+      aiSettingsModal?.classList.add("hidden");
+      showToast("Yerleşik AI moduna dönüldü.", "info");
+    });
+
+    window.toggleStudioTheme = function () {
+      const nextTheme = document.body.classList.contains("dark-theme") ? "light" : "dark";
+      applyStudioTheme(nextTheme);
+      try {
+        localStorage.setItem(STORAGE_THEME_KEY, nextTheme);
+      } catch (e) {}
+      showToast(nextTheme === "dark" ? "Koyu tema aktif edildi." : "Açık tema aktif edildi.", "info");
+    };
+
+    try {
+      const savedTheme = localStorage.getItem(STORAGE_THEME_KEY);
+      if (savedTheme === "dark") applyStudioTheme("dark");
+    } catch (e) {}
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      if (!container) return;
+      const toast = document.createElement("div");
+
+      const styles = {
+        success: "bg-cream-50 border-emerald-500 text-coffee-900",
+        error: "bg-cream-50 border-rose-500 text-coffee-900",
+        info: "bg-cream-50 border-coffee-600 text-coffee-900",
+      };
+      const icons = {
+        success: '<i class="fa-solid fa-circle-check text-emerald-600 text-base"></i>',
+        error: '<i class="fa-solid fa-circle-exclamation text-rose-600 text-base"></i>',
+        info: '<i class="fa-solid fa-circle-info text-coffee-600 text-base"></i>',
+      };
+
+      toast.className = `pointer-events-auto glass-panel border-l-4 ${styles[type] || styles.info} px-4 py-3 rounded-2xl shadow-lg flex items-center gap-3 text-xs sm:text-sm font-medium transition-all duration-300`;
+      toast.innerHTML = `${icons[type] || icons.info}<span class="flex-1">${message}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transform = "translateY(-10px)";
+        setTimeout(() => toast.remove(), 300);
+      }, 3400);
+    }
+
+    function copyToClipboard(text) {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand("copy");
+        showToast("Metin panoya kopyalandı!", "success");
+      } catch (e) {
+        showToast("Kopyalama sırasında bir sorun oluştu.", "error");
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function downloadTextFile(filename, content) {
+      const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`${filename} indirildi!`, "success");
+    }
+
+    // İsteğe Bağlı Bulut API Ayar Penceresi
+    function updateAiEngineBadge() {
+      const savedKey = (localStorage.getItem(STORAGE_API_KEY) || "").trim();
+      const badge = document.getElementById("ai-engine-badge");
+      if (badge) {
+        badge.textContent = savedKey ? "Hibrit Cloud + Yerleşik AI" : "Yerleşik AI Aktif";
+      }
+    }
+    updateAiEngineBadge();
+    // Yerleşik Sinir Ağı OCR Motoru (Tesseract.js - Otomatik Kırpma & Kontrast Ön İşleme)
+    function preprocessCanvasForOCR(sourceCanvas) {
+      const w = sourceCanvas.width;
+      const h = sourceCanvas.height;
+      const srcCtx = sourceCanvas.getContext("2d");
+      const imgData = srcCtx.getImageData(0, 0, w, h);
+      const d = imgData.data;
+
+      let minX = w, minY = h, maxX = 0, maxY = 0, found = false;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4;
+          const r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          if (a > 20 && lum < 235) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+            found = true;
+          }
+        }
+      }
+
+      if (!found) return { dataUrl: sourceCanvas.toDataURL("image/png"), isSingleLikely: true };
+
+      const cropW = maxX - minX + 1;
+      const cropH = maxY - minY + 1;
+      const pad = Math.max(28, Math.round(Math.max(cropW, cropH) * 0.28));
+      const outW = cropW + pad * 2;
+      const outH = cropH + pad * 2;
+
+      const outCanvas = document.createElement("canvas");
+      outCanvas.width = outW;
+      outCanvas.height = outH;
+      const oCtx = outCanvas.getContext("2d");
+      oCtx.fillStyle = "#FFFFFF";
+      oCtx.fillRect(0, 0, outW, outH);
+      oCtx.drawImage(sourceCanvas, minX, minY, cropW, cropH, pad, pad, cropW, cropH);
+
+      // Siyah-Beyaz Keskin Kontrast (El yazısı harf hatlarını netleştirir)
+      const outData = oCtx.getImageData(0, 0, outW, outH);
+      const od = outData.data;
+      for (let i = 0; i < od.length; i += 4) {
+        const lum = 0.299 * od[i] + 0.587 * od[i + 1] + 0.114 * od[i + 2];
+        const val = lum < 210 ? 0 : 255;
+        od[i] = od[i + 1] = od[i + 2] = val;
+        od[i + 3] = 255;
+      }
+      oCtx.putImageData(outData, 0, 0);
+
+      const isSingleLikely = cropW / Math.max(1, cropH) < 1.35;
+      return { dataUrl: outCanvas.toDataURL("image/png"), isSingleLikely };
+    }
+
+    // Tek Karakter El Yazısı İçin Yerel Şablon & Bölgesel Yoğunluk (Zoning) Sınıflandırıcı
+    const SINGLE_CHAR_TEMPLATES_CACHE = [];
+
+    function ensureSingleCharTemplates() {
+      if (SINGLE_CHAR_TEMPLATES_CACHE.length > 0) return;
+      const chars = "ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ0123456789";
+      const fonts = [
+        "700 44px Arial, sans-serif",
+        "italic 700 42px Georgia, serif",
+        "600 42px 'Times New Roman', serif",
+        "600 42px Inter, sans-serif",
+      ];
+      const tmp = document.createElement("canvas");
+      tmp.width = 64;
+      tmp.height = 64;
+      const tCtx = tmp.getContext("2d");
+
+      for (const ch of chars) {
+        for (const font of fonts) {
+          tCtx.fillStyle = "#FFFFFF";
+          tCtx.fillRect(0, 0, 64, 64);
+          tCtx.fillStyle = "#000000";
+          tCtx.font = font;
+          tCtx.textAlign = "center";
+          tCtx.textBaseline = "middle";
+          tCtx.fillText(ch, 32, 34);
+          const extracted = extractNormalized32Grid(tmp);
+          if (extracted) {
+            SINGLE_CHAR_TEMPLATES_CACHE.push({
+              char: ch,
+              grid: extracted.grid,
+              zones: extracted.zones,
+            });
+          }
+        }
+      }
+    }
+
+    function extractNormalized32Grid(sourceCanvas) {
+      const w = sourceCanvas.width;
+      const h = sourceCanvas.height;
+      const srcCtx = sourceCanvas.getContext("2d");
+      const d = srcCtx.getImageData(0, 0, w, h).data;
+
+      let minX = w, minY = h, maxX = 0, maxY = 0, found = false;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4;
+          const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          if (d[i + 3] > 20 && lum < 230) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+            found = true;
+          }
+        }
+      }
+      if (!found) return null;
+
+      const cropW = maxX - minX + 1;
+      const cropH = maxY - minY + 1;
+      const size = 32;
+      const scale = Math.min((size - 4) / cropW, (size - 4) / cropH);
+      const drawW = Math.max(1, cropW * scale);
+      const drawH = Math.max(1, cropH * scale);
+      const dx = (size - drawW) / 2;
+      const dy = (size - drawH) / 2;
+
+      const tmp = document.createElement("canvas");
+      tmp.width = size;
+      tmp.height = size;
+      const tCtx = tmp.getContext("2d");
+      tCtx.fillStyle = "#FFFFFF";
+      tCtx.fillRect(0, 0, size, size);
+      tCtx.drawImage(sourceCanvas, minX, minY, cropW, cropH, dx, dy, drawW, drawH);
+
+      const td = tCtx.getImageData(0, 0, size, size).data;
+      const rawGrid = new Uint8Array(size * size);
+      let inkCount = 0;
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const i = (y * size + x) * 4;
+          const lum = 0.299 * td[i] + 0.587 * td[i + 1] + 0.114 * td[i + 2];
+          const val = lum < 215 ? 1 : 0;
+          rawGrid[y * size + x] = val;
+          inkCount += val;
+        }
+      }
+
+      // İnce fırça (ör. 5px-10px) çizimlerini şablonlarla daha iyi eşleştirmek için 1px kalınlaştır
+      const grid = new Uint8Array(size * size);
+      const shouldDilate = inkCount / (size * size) < 0.28;
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          let v = rawGrid[y * size + x];
+          if (shouldDilate && !v) {
+            if (
+              (x > 0 && rawGrid[y * size + (x - 1)]) ||
+              (x < size - 1 && rawGrid[y * size + (x + 1)]) ||
+              (y > 0 && rawGrid[(y - 1) * size + x]) ||
+              (y < size - 1 && rawGrid[(y + 1) * size + x])
+            ) {
+              v = 1;
+            }
+          }
+          grid[y * size + x] = v;
+        }
+      }
+
+      const zones = new Float32Array(16);
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          if (grid[y * size + x]) {
+            const zx = Math.min(3, Math.floor(x / 8));
+            const zy = Math.min(3, Math.floor(y / 8));
+            zones[zy * 4 + zx] += 1;
+          }
+        }
+      }
+      const totalInk = zones.reduce((a, b) => a + b, 0) || 1;
+      for (let i = 0; i < 16; i++) zones[i] /= totalInk;
+      return { grid, zones };
+    }
+
+    function classifySingleCharLocally(sourceCanvas) {
+      ensureSingleCharTemplates();
+      const target = extractNormalized32Grid(sourceCanvas);
+      if (!target) return null;
+
+      const bestByChar = {};
+      for (const tpl of SINGLE_CHAR_TEMPLATES_CACHE) {
+        let inter = 0, union = 0;
+        for (let i = 0; i < 1024; i++) {
+          const a = target.grid[i];
+          const b = tpl.grid[i];
+          if (a & b) inter++;
+          if (a | b) union++;
+        }
+        const iou = union > 0 ? inter / union : 0;
+
+        let zDist = 0;
+        for (let i = 0; i < 16; i++) {
+          const diff = target.zones[i] - tpl.zones[i];
+          zDist += diff * diff;
+        }
+        const zScore = Math.max(0, 1 - Math.sqrt(zDist) * 1.45);
+        const score = iou * 0.52 + zScore * 0.48;
+
+        if (!bestByChar[tpl.char] || score > bestByChar[tpl.char]) {
+          bestByChar[tpl.char] = score;
+        }
+      }
+
+      const ranked = Object.entries(bestByChar)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 4);
+
+      if (!ranked.length) return null;
+
+      const [topChar, topScore] = ranked[0];
+      const normalizedConf = Math.min(98.5, Math.max(45, topScore * 100));
+      return {
+        topChar,
+        confidence: `%${normalizedConf.toFixed(1)}`,
+        alternatives: ranked.slice(1).map(([ch]) => ch),
+      };
+    }
+
+    // Tesseract zaman aşımına uğrarsa çok harfli çizimleri dikey boşluklardan ayırıp yerel AI ile oku
+    function segmentAndClassifyWordLocally(sourceCanvas) {
+      const w = sourceCanvas.width;
+      const h = sourceCanvas.height;
+      const srcCtx = sourceCanvas.getContext("2d");
+      const d = srcCtx.getImageData(0, 0, w, h).data;
+
+      const colInk = new Uint8Array(w);
+      for (let x = 0; x < w; x++) {
+        for (let y = 0; y < h; y++) {
+          const i = (y * w + x) * 4;
+          const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          if (d[i + 3] > 20 && lum < 230) {
+            colInk[x] = 1;
+            break;
+          }
+        }
+      }
+
+      const segments = [];
+      let inSeg = false;
+      let startX = 0;
+      for (let x = 0; x < w; x++) {
+        if (colInk[x] && !inSeg) {
+          inSeg = true;
+          startX = x;
+        } else if (!colInk[x] && inSeg) {
+          inSeg = false;
+          if (x - startX >= 6) segments.push([startX, x]);
+        }
+      }
+      if (inSeg && w - startX >= 6) segments.push([startX, w]);
+
+      if (!segments.length) return null;
+
+      let word = "";
+      let confSum = 0;
+      for (const [sx, ex] of segments) {
+        const segW = ex - sx;
+        const segCanvas = document.createElement("canvas");
+        segCanvas.width = segW + 20;
+        segCanvas.height = h;
+        const sCtx = segCanvas.getContext("2d");
+        sCtx.fillStyle = "#FFFFFF";
+        sCtx.fillRect(0, 0, segCanvas.width, segCanvas.height);
+        sCtx.drawImage(sourceCanvas, sx, 0, segW, h, 10, 0, segW, h);
+        const res = classifySingleCharLocally(segCanvas);
+        if (res && res.topChar) {
+          word += res.topChar;
+          confSum += parseFloat(String(res.confidence).replace("%", "")) || 60;
+        }
+      }
+      if (!word) return null;
+      const avgConf = confSum / segments.length;
+      return {
+        rawText: word,
+        confidence: `%${avgConf.toFixed(1)}`,
+      };
+    }
+
+    async function runBuiltinNeuralOCR(imageSource, singleLineMode = false, singleCharMode = false, timeoutMs = 12000) {
+      if (typeof Tesseract === "undefined") {
+        return { rawText: "", confidence: "%0" };
+      }
+      let worker = null;
+      const ocrTask = (async () => {
+        worker = await Tesseract.createWorker("tur+eng");
+        if (singleCharMode) {
+          await worker.setParameters({
+            tessedit_pageseg_mode: "10",
+            tessedit_char_whitelist: "ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZabcçdefgğhıijklmnoöprsştuüvyz0123456789",
+          });
+        } else if (singleLineMode) {
+          await worker.setParameters({ tessedit_pageseg_mode: "7" });
+        }
+        const ret = await worker.recognize(imageSource);
+        await worker.terminate();
+        worker = null;
+        const text = (ret?.data?.text || "").replace(/\s+/g, " ").trim();
+        const confNum = ret?.data?.confidence;
+        const conf = typeof confNum === "number" && confNum > 0 ? `%${Math.min(99.5, confNum).toFixed(1)}` : "%75.0";
+        return { rawText: text, confidence: conf };
+      })();
+
+      const timeoutTask = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error("OCR timeout")), timeoutMs)
+      );
+
+      try {
+        return await Promise.race([ocrTask, timeoutTask]);
+      } catch (err) {
+        if (worker) {
+          try { await worker.terminate(); } catch (e) {}
+        }
+        return { rawText: "", confidence: "%0" };
+      }
+    }
+
+    function addActivityHistory(moduleName, inputStr, outputStr) {
+      const now = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+      activityHistory.unshift({
+        module: moduleName,
+        input: String(inputStr || "").slice(0, 60),
+        output: String(outputStr || "").slice(0, 140),
+        time: now,
+      });
+      if (activityHistory.length > 20) activityHistory.pop();
+      try {
+        localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(activityHistory));
+      } catch (e) {}
+      renderActivityHistory();
+    }
+
+    document.getElementById("clear-history-btn")?.addEventListener("click", () => {
+      activityHistory = [];
+      localStorage.removeItem(STORAGE_HISTORY_KEY);
+      renderActivityHistory();
+      showToast("İşlem geçmişi temizlendi.", "info");
+    });
+
+    // =========================================================================
+    // 1. GİRİŞ EKRANI, KAYIT OL VE NAVİGASYON MANTIĞI
+    // =========================================================================
+    const STORAGE_USERS_KEY = "lexora_ai_registered_users_v1";
+    const loginScreen = document.getElementById("login-screen");
+    const mainApp = document.getElementById("main-app");
+    const loginForm = document.getElementById("login-form");
+    const registerForm = document.getElementById("register-form");
+    const guestLoginBtn = document.getElementById("guest-login-btn");
+    const logoutBtn = document.getElementById("logout-btn");
+    const activeUserBadge = document.getElementById("active-user-badge");
+
+    // Giriş / Kayıt Ol Alt Sekme Değiştirici
+    window.setAuthSubMode = function (mode) {
+      const loginTabBtn = document.getElementById("auth-subtab-login");
+      const regTabBtn = document.getElementById("auth-subtab-register");
+      const titleEl = document.getElementById("auth-panel-title");
+      const subEl = document.getElementById("auth-panel-subtitle");
+      const iconEl = document.getElementById("auth-modal-icon");
+
+      if (mode === "register") {
+        loginForm.classList.add("hidden");
+        registerForm.classList.remove("hidden");
+        regTabBtn.classList.add("bg-coffee-800", "text-cream-100", "shadow-sm");
+        regTabBtn.classList.remove("text-coffee-800", "hover:bg-white/60");
+        loginTabBtn.classList.remove("bg-coffee-800", "text-cream-100", "shadow-sm");
+        loginTabBtn.classList.add("text-coffee-800", "hover:bg-white/60");
+        titleEl.textContent = "Yeni Hesap Oluştur";
+        subEl.textContent = "Stüdyo özelliklerini kaydetmek için hemen kayıt olun";
+        iconEl.className = "fa-solid fa-user-plus text-lg";
+      } else {
+        registerForm.classList.add("hidden");
+        loginForm.classList.remove("hidden");
+        loginTabBtn.classList.add("bg-coffee-800", "text-cream-100", "shadow-sm");
+        loginTabBtn.classList.remove("text-coffee-800", "hover:bg-white/60");
+        regTabBtn.classList.remove("bg-coffee-800", "text-cream-100", "shadow-sm");
+        regTabBtn.classList.add("text-coffee-800", "hover:bg-white/60");
+        titleEl.textContent = "Stüdyo Oturumu Aç";
+        subEl.textContent = "Hesabınızla giriş yapın veya misafir olarak devam edin";
+        iconEl.className = "fa-solid fa-user-lock text-lg";
+      }
+    };
+
+    window.openLandingAuthMode = function (mode) {
+      switchLandingTab("ltab-auth");
+      setAuthSubMode(mode);
+    };
+
+    // Giriş Ekranı Sekme Kontrolü
+    window.switchLandingTab = function (panelId) {
+      document.querySelectorAll(".landing-tab-panel").forEach((p) => p.classList.add("hidden"));
+      const targetPanel = document.getElementById(panelId);
+      if (targetPanel) targetPanel.classList.remove("hidden");
+
+      document.querySelectorAll(".landing-tab-btn").forEach((btn) => {
+        const isTarget = btn.getAttribute("data-landing-tab") === panelId;
+        if (isTarget) {
+          btn.classList.add("bg-coffee-800", "text-cream-100", "shadow-sm");
+          btn.classList.remove("text-coffee-800", "hover:bg-blush-100");
+        } else {
+          btn.classList.remove("bg-coffee-800", "text-cream-100", "shadow-sm");
+          btn.classList.add("text-coffee-800", "hover:bg-blush-100");
+        }
+      });
+    };
+
+    window.enterWorkspace = function (userName) {
+      activeUserBadge.textContent = userName || "Misafir Kullanıcı";
+      loginScreen.classList.add("hidden");
+      mainApp.classList.remove("hidden");
+      setTimeout(resizeCanvas, 60);
+      showToast(`Hoş geldiniz, ${activeUserBadge.textContent}!`, "success");
+    };
+
+    window.enterWorkspaceWithTab = function (tabId) {
+      enterWorkspace("Misafir Kullanıcı");
+      const targetTabBtn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
+      if (targetTabBtn) targetTabBtn.click();
+    };
+
+    document.getElementById("hero-start-studio-btn")?.addEventListener("click", () => {
+      enterWorkspace("Misafir Kullanıcı");
+    });
+
+    document.querySelectorAll(".landing-tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        switchLandingTab(btn.getAttribute("data-landing-tab"));
+      });
+    });
+
+    // Giriş Ekranı Canlı Önizleme Demo Butonu
+    document.getElementById("landing-demo-run-btn")?.addEventListener("click", () => {
+      const demoIn = document.getElementById("landing-demo-input").value.trim();
+      if (!demoIn) return;
+      const res = runBuiltinTurkishNLP(demoIn);
+      document.getElementById("landing-demo-output").textContent = res.correctedText;
+      showToast("Canlı AI önizlemesi güncellendi!", "success");
+    });
+
+    // Geliştiricilere İletişim Formu Gönderimi
+    document.getElementById("team-contact-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const sender = document.getElementById("contact-sender-name").value.trim();
+      const recipientKey = document.getElementById("contact-recipient").value;
+      const message = document.getElementById("contact-message-text").value.trim();
+      if (!sender || !message) return;
+
+      const eslemMail = document.getElementById("eslem-email-text").textContent.trim();
+      const omerMail = document.getElementById("omer-email-text").textContent.trim();
+      const toAddress =
+        recipientKey === "eslem"
+          ? eslemMail
+          : recipientKey === "omer"
+          ? omerMail
+          : `${eslemMail},${omerMail}`;
+
+      const subject = encodeURIComponent(`LEXORA AI Stüdyosu İletişim - ${sender}`);
+      const body = encodeURIComponent(`Gönderen: ${sender}\n\nMesaj:\n${message}`);
+      window.location.href = `mailto:${toAddress}?subject=${subject}&body=${body}`;
+      showToast("E-posta taslağı hazırlandı!", "success");
+    });
+
+    // Alt Süreç Kartları Sıralı Işık & Vurgu Animasyonu
+    (function initProcessDockAnimation() {
+      const dockCards = document.querySelectorAll("#landing-process-dock .process-dock-card");
+      if (!dockCards.length) return;
+      let activeIdx = 0;
+      let isHoveringDock = false;
+
+      function setActiveDockCard(index) {
+        dockCards.forEach((card, i) => {
+          card.classList.toggle("dock-active", i === index);
+        });
+      }
+
+      dockCards.forEach((card, i) => {
+        card.addEventListener("mouseenter", () => {
+          isHoveringDock = true;
+          activeIdx = i;
+          setActiveDockCard(i);
+        });
+        card.addEventListener("mouseleave", () => {
+          isHoveringDock = false;
+        });
+      });
+
+      setInterval(() => {
+        if (isHoveringDock || loginScreen.classList.contains("hidden")) return;
+        activeIdx = (activeIdx + 1) % dockCards.length;
+        setActiveDockCard(activeIdx);
+      }, 2400);
+    })();
+
+    loginForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nameVal = document.getElementById("login-name").value.trim();
+      let resolvedName = nameVal;
+      try {
+        const savedUsers = JSON.parse(localStorage.getItem(STORAGE_USERS_KEY) || "[]");
+        const matched = savedUsers.find(
+          (u) => u.fullName.toLowerCase() === nameVal.toLowerCase() || u.email.toLowerCase() === nameVal.toLowerCase()
+        );
+        if (matched) resolvedName = matched.fullName;
+      } catch (err) {}
+      enterWorkspace(resolvedName || "Eslem & Ömer Kullanıcısı");
+    });
+
+    registerForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fullName = document.getElementById("reg-fullname").value.trim();
+      const email = document.getElementById("reg-email").value.trim();
+      const pass = document.getElementById("reg-pass").value;
+
+      if (!fullName || !email || pass.length < 4) {
+        showToast("Lütfen ad soyad, geçerli e-posta ve en az 4 karakterli şifre girin.", "error");
+        return;
+      }
+
+      try {
+        const savedUsers = JSON.parse(localStorage.getItem(STORAGE_USERS_KEY) || "[]");
+        savedUsers.push({ fullName, email, createdAt: new Date().toISOString() });
+        localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify(savedUsers));
+      } catch (err) {}
+
+      showToast(`Kaydınız tamamlandı, ${fullName}!`, "success");
+      enterWorkspace(fullName);
+    });
+
+    guestLoginBtn.addEventListener("click", () => {
+      enterWorkspace("Misafir Kullanıcı");
+    });
+
+    logoutBtn.addEventListener("click", () => {
+      mainApp.classList.add("hidden");
+      loginScreen.classList.remove("hidden");
+    });
+
+    // Sekme Geçişleri
+    const tabBtns = document.querySelectorAll(".tab-btn");
+    const tabContents = document.querySelectorAll(".tab-content");
+
+    tabBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const targetId = btn.getAttribute("data-tab");
+
+        tabBtns.forEach((b) => {
+          b.classList.remove("bg-coffee-800", "text-cream-100", "shadow-md");
+          b.classList.add("text-coffee-800", "hover:bg-white/75");
+        });
+
+        btn.classList.add("bg-coffee-800", "text-cream-100", "shadow-md");
+        btn.classList.remove("text-coffee-800", "hover:bg-white/75");
+
+        tabContents.forEach((content) => {
+          content.classList.add("hidden");
+        });
+        document.getElementById(targetId).classList.remove("hidden");
+
+        if (targetId === "tab-canvas") {
+          setTimeout(resizeCanvas, 50);
+        }
+      });
+    });
+
+    // =========================================================================
+    // 2. SEKME 1: İNTERAKTİF ÇİZİM TAHTASI (CANVAS) VE TANIMA
+    // =========================================================================
+    const canvas = document.getElementById("drawing-canvas");
+    const ctx = canvas.getContext("2d");
+    const canvasWrapper = document.getElementById("canvas-wrapper");
+    const canvasPlaceholder = document.getElementById("canvas-placeholder");
+    const brushSizeInput = document.getElementById("brush-size");
+    const brushSizeLabel = document.getElementById("brush-size-label");
+
+    let isDrawing = false;
+    let isEraserMode = false;
+    let currentColor = "#4A3525";
+    let currentBrushSize = 10;
+    let canvasHistory = [];
+    let hasDrawn = false;
+
+    function saveCanvasState() {
+      if (canvas.width > 0 && canvas.height > 0) {
+        canvasHistory.push(canvas.toDataURL());
+        if (canvasHistory.length > 20) canvasHistory.shift();
+      }
+    }
+
+    function resizeCanvas() {
+      if (!canvasWrapper) return;
+      const rect = canvasWrapper.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      const tempImg = new Image();
+      const prevData = canvas.width > 0 ? canvas.toDataURL() : null;
+
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      if (prevData && hasDrawn) {
+        tempImg.onload = () => {
+          ctx.drawImage(tempImg, 0, 0, canvas.width, canvas.height);
+        };
+        tempImg.src = prevData;
+      }
+    }
+
+    window.addEventListener("resize", resizeCanvas);
+
+    function getPointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top,
+      };
+    }
+
+    function startDraw(e) {
+      e.preventDefault();
+      isDrawing = true;
+      if (!hasDrawn) {
+        hasDrawn = true;
+        canvasPlaceholder.classList.add("hidden");
+      }
+      saveCanvasState();
+      const pos = getPointerPos(e);
+      ctx.beginPath();
+      ctx.moveTo(pos.x, pos.y);
+      ctx.globalCompositeOperation = isEraserMode ? "destination-out" : "source-over";
+      ctx.strokeStyle = isEraserMode ? "rgba(0,0,0,1)" : currentColor;
+      ctx.lineWidth = isEraserMode ? Math.max(18, currentBrushSize * 2) : currentBrushSize;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+    }
+
+    function drawMove(e) {
+      if (!isDrawing) return;
+      e.preventDefault();
+      const pos = getPointerPos(e);
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+    }
+
+    function endDraw() {
+      if (!isDrawing) return;
+      isDrawing = false;
+      ctx.closePath();
+      ctx.globalCompositeOperation = "source-over";
+    }
+
+    canvas.addEventListener("mousedown", startDraw);
+    canvas.addEventListener("mousemove", drawMove);
+    canvas.addEventListener("mouseup", endDraw);
+    canvas.addEventListener("mouseleave", endDraw);
+    canvas.addEventListener("touchstart", startDraw, { passive: false });
+    canvas.addEventListener("touchmove", drawMove, { passive: false });
+    canvas.addEventListener("touchend", endDraw);
+    canvas.addEventListener("touchcancel", endDraw);
+
+    // Fırça Rengi & Kalınlığı & Silgi Modu
+    const eraserBtn = document.getElementById("canvas-eraser-btn");
+    eraserBtn?.addEventListener("click", () => {
+      isEraserMode = !isEraserMode;
+      if (isEraserMode) {
+        eraserBtn.classList.remove("bg-cream-200", "text-coffee-800");
+        eraserBtn.classList.add("bg-coffee-800", "text-cream-100", "ring-2", "ring-blush-300");
+        showToast("Silgi modu aktif edildi.", "info");
+      } else {
+        eraserBtn.classList.add("bg-cream-200", "text-coffee-800");
+        eraserBtn.classList.remove("bg-coffee-800", "text-cream-100", "ring-2", "ring-blush-300");
+        showToast("Kalem moduna dönüldü.", "info");
+      }
+    });
+
+    document.querySelectorAll(".brush-color-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        isEraserMode = false;
+        if (eraserBtn) {
+          eraserBtn.classList.add("bg-cream-200", "text-coffee-800");
+          eraserBtn.classList.remove("bg-coffee-800", "text-cream-100", "ring-2", "ring-blush-300");
+        }
+        document.querySelectorAll(".brush-color-btn").forEach((b) => {
+          b.classList.remove("ring-2", "ring-offset-2", "ring-coffee-600");
+        });
+        btn.classList.add("ring-2", "ring-offset-2", "ring-coffee-600");
+        currentColor = btn.getAttribute("data-color");
+      });
+    });
+
+    document.getElementById("canvas-download-btn")?.addEventListener("click", () => {
+      if (!hasDrawn) {
+        showToast("İndirilecek bir çizim bulunamadı.", "error");
+        return;
+      }
+      const outCanvas = document.createElement("canvas");
+      outCanvas.width = canvas.width;
+      outCanvas.height = canvas.height;
+      const oCtx = outCanvas.getContext("2d");
+      oCtx.fillStyle = "#FFFDFB";
+      oCtx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+      oCtx.drawImage(canvas, 0, 0);
+      const link = document.createElement("a");
+      link.download = "lexora_cizim.png";
+      link.href = outCanvas.toDataURL("image/png");
+      link.click();
+      showToast("Çizim PNG dosyası olarak indirildi!", "success");
+    });
+
+    brushSizeInput.addEventListener("input", (e) => {
+      currentBrushSize = parseInt(e.target.value, 10);
+      brushSizeLabel.textContent = `${currentBrushSize}px`;
+    });
+
+    // Temizle & Geri Al
+    document.getElementById("canvas-clear-btn").addEventListener("click", () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      canvasHistory = [];
+      hasDrawn = false;
+      canvasPlaceholder.classList.remove("hidden");
+    });
+
+    document.getElementById("canvas-undo-btn").addEventListener("click", () => {
+      if (canvasHistory.length === 0) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        hasDrawn = false;
+        canvasPlaceholder.classList.remove("hidden");
+        return;
+      }
+      const lastState = canvasHistory.pop();
+      const img = new Image();
+      img.onload = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0);
+      };
+      img.src = lastState;
+    });
+
+    // Hızlı Örnek Çizim Oluşturucu
+    window.drawPresetSample = function (text) {
+      resizeCanvas();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      saveCanvasState();
+      hasDrawn = true;
+      canvasPlaceholder.classList.add("hidden");
+
+      ctx.save();
+      ctx.fillStyle = currentColor;
+      const fontSize = text.length > 4 ? Math.min(canvas.width / 6, 72) : Math.min(canvas.height * 0.55, 140);
+      ctx.font = `italic 600 ${fontSize}px 'Playfair Display', Georgia, serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+      ctx.restore();
+      showToast(`"${text}" örneği tahtaya çizildi. Şimdi yapay zeka ile okutabilirsiniz!`, "info");
+    };
+
+    // Canvas Görselini Tanıma (API varsa Bulut AI, yoksa Yerleşik Neural OCR AI)
+    document.getElementById("recognize-canvas-btn").addEventListener("click", async () => {
+      if (!hasDrawn) {
+        showToast("Lütfen önce çizim tahtasına bir harf, sayı, kelime veya cümle çizin.", "error");
+        return;
+      }
+
+      const exportCanvas = document.createElement("canvas");
+      exportCanvas.width = canvas.width;
+      exportCanvas.height = canvas.height;
+      const eCtx = exportCanvas.getContext("2d");
+      eCtx.fillStyle = "#FFFFFF";
+      eCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+      eCtx.drawImage(canvas, 0, 0);
+
+      const fullDataUrl = exportCanvas.toDataURL("image/png");
+      const base64Image = fullDataUrl.split(",")[1];
+      const prep = preprocessCanvasForOCR(canvas);
+
+      const loadingEl = document.getElementById("canvas-loading");
+      const emptyEl = document.getElementById("canvas-empty-result");
+      const resultBox = document.getElementById("canvas-result-box");
+      const copyBtn = document.getElementById("copy-canvas-res-btn");
+
+      emptyEl.classList.add("hidden");
+      resultBox.classList.add("hidden");
+      loadingEl.classList.remove("hidden");
+
+      const prompt = `Sen gelişmiş bir canlı Türkçe OCR ve el yazısı tanıma yapay zekasısın. Gönderilen çizim görselindeki tüm harfleri (büyük/küçük A-Z, Ç, Ğ, ı, İ, Ö, Ş, Ü), sayıları (0-9), el yazısı kelimeleri, cümleleri veya ifadeleri dikkatlice oku. Eğer yazı eğri, titrek, eksik veya kötü yazılmışsa hem tam okunan halini hem de Türkçeye uygun en düzgün karşılığını döndür.`;
+
+      const payload = {
+        contents: [
+          {
+            role: "user",
+            parts: [
+              { text: prompt },
+              {
+                inlineData: {
+                  mimeType: "image/png",
+                  data: base64Image,
+                },
+              },
+            ],
+          },
+        ],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              detectedText: { type: "STRING", description: "Görselde çizilen harf, sayı, kelime veya cümle" },
+              category: { type: "STRING", description: "BÜYÜK HARF, KÜÇÜK HARF, SAYI, KELİME veya CÜMLE" },
+              confidence: { type: "STRING", description: "Örn: %98.7" },
+              cleanVersion: { type: "STRING", description: "Yazının en düzgün ve kurallı hali" },
+              explanation: { type: "STRING", description: "Canlı AI görsel analiz açıklaması" },
+              alternatives: {
+                type: "ARRAY",
+                items: { type: "STRING" },
+                description: "Alternatif karakter tahminleri",
+              },
+            },
+            required: ["detectedText", "category", "confidence", "cleanVersion", "explanation", "alternatives"],
+          },
+        },
+      };
+
+      try {
+        let parsed;
+        try {
+          if (typeof callGeminiWithRetry !== "function") throw new Error("Cloud AI disabled");
+          const rawJson = await callGeminiWithRetry(payload);
+          parsed = JSON.parse(rawJson);
+        } catch (cloudErr) {
+          // Tek karakterde Tesseract beklemeden doğrudan yerel 32×32 AI sınıflandırıcıyı çalıştır (anında sonuç)
+          let detected = "?";
+          let confidence = "%0";
+          let alternatives = [];
+          let explanationText = "";
+
+          if (prep.isSingleLikely) {
+            const localMatch = classifySingleCharLocally(canvas);
+            if (localMatch) {
+              detected = localMatch.topChar;
+              confidence = localMatch.confidence;
+              alternatives = localMatch.alternatives;
+              explanationText = "Tek karakter çizimi bekleme olmadan doğrudan yerel 32×32 geometrik şablon ve bölgesel yoğunluk (zoning) yapay zekasıyla okundu.";
+            }
+          }
+
+          if (!detected || detected === "?") {
+            const ocrRes = await runBuiltinNeuralOCR(prep.dataUrl, !prep.isSingleLikely, prep.isSingleLikely, 12000);
+            detected = ocrRes.rawText || "?";
+            confidence = ocrRes.confidence;
+            alternatives = [detected.toLocaleUpperCase("tr-TR"), detected.toLocaleLowerCase("tr-TR")].filter((v, i, a) => v && v !== detected && a.indexOf(v) === i);
+            explanationText = "Çizim otomatik kırpılıp siyah-beyaz kontrastla netleştirildikten sonra yerleşik LSTM Neural OCR motoru ile okundu.";
+
+            // Tesseract ağ/zaman aşımı nedeniyle boş dönerse çok harfli çizimi yerel segmentasyonla oku
+            if (!detected || detected === "?") {
+              const segFallback = segmentAndClassifyWordLocally(canvas);
+              if (segFallback && segFallback.rawText) {
+                detected = segFallback.rawText;
+                confidence = segFallback.confidence;
+                alternatives = [detected.toLocaleUpperCase("tr-TR"), detected.toLocaleLowerCase("tr-TR")].filter((v, i, a) => v && v !== detected && a.indexOf(v) === i);
+                explanationText = "Çok harfli çizim dikey boşluklardan harflerine ayrılarak yerel yapay zeka şablon sınıflandırıcısıyla okundu.";
+              }
+            }
+          }
+
+          const isDigit = /^\d+$/.test(detected);
+          const isSingle = detected.length === 1;
+          const cat = isDigit ? "SAYI" : isSingle ? (detected === detected.toLocaleUpperCase("tr-TR") ? "BÜYÜK HARF" : "KÜÇÜK HARF") : "KELİME / METİN";
+          const nlpClean = detected.length > 1 && !isDigit ? runBuiltinTurkishNLP(detected).correctedText.replace(/\.$/, "") : detected;
+
+          parsed = {
+            detectedText: detected,
+            category: cat,
+            confidence: confidence,
+            cleanVersion: nlpClean,
+            explanation: explanationText,
+            alternatives: alternatives,
+          };
+        }
+
+        document.getElementById("canvas-res-type").textContent = parsed.category || "KARAKTER";
+        document.getElementById("canvas-res-text").textContent = parsed.detectedText || "?";
+        document.getElementById("canvas-res-confidence").textContent = parsed.confidence || "%97.5";
+        document.getElementById("canvas-res-clean").textContent = parsed.cleanVersion || parsed.detectedText;
+        document.getElementById("canvas-res-explanation").textContent = parsed.explanation || "";
+
+        const altContainer = document.getElementById("canvas-res-alternatives");
+        altContainer.innerHTML = "";
+        (parsed.alternatives || []).forEach((alt) => {
+          const badge = document.createElement("button");
+          badge.type = "button";
+          badge.className = "px-3 py-1 rounded-xl bg-blush-100 hover:bg-blush-200 border border-blush-300 text-coffee-800 text-xs font-bold transition cursor-pointer";
+          badge.textContent = alt;
+          badge.onclick = () => {
+            document.getElementById("canvas-res-text").textContent = alt;
+            document.getElementById("canvas-res-clean").textContent = alt;
+            showToast(`Seçim "${alt}" olarak güncellendi.`, "info");
+          };
+          altContainer.appendChild(badge);
+        });
+
+        copyBtn.classList.remove("hidden");
+        copyBtn.onclick = () => copyToClipboard(parsed.cleanVersion || parsed.detectedText);
+
+        loadingEl.classList.add("hidden");
+        resultBox.classList.remove("hidden");
+        addActivityHistory("Çizim AI", parsed.category || "Çizim", parsed.cleanVersion || parsed.detectedText);
+        showToast("Yapay zeka çizimi başarıyla okudu!", "success");
+      } catch (error) {
+        loadingEl.classList.add("hidden");
+        emptyEl.classList.remove("hidden");
+        showToast("Çizim okunurken bir sorun oluştu. Daha belirgin çizip tekrar deneyin.", "error");
+      }
+    });
+
+    // =========================================================================
+    // 3. SEKME 2: CANLI YAPAY ZEKA FOTOĞRAF & GÖRSEL OKUMA (OCR)
+    // =========================================================================
+    const photoInput = document.getElementById("photo-input");
+    const photoPreviewWrapper = document.getElementById("photo-preview-wrapper");
+    const photoUploadPrompt = document.getElementById("photo-upload-prompt");
+    const photoPreviewImg = document.getElementById("photo-preview-img");
+    let uploadedPhotoBase64 = null;
+    let uploadedPhotoMime = "image/jpeg";
+
+    renderActivityHistory();
+
+    function handlePhotoFile(file) {
+      if (!file || !file.type.startsWith("image/")) {
+        showToast("Lütfen geçerli bir resim dosyası seçin.", "error");
+        return;
+      }
+      uploadedPhotoMime = file.type;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUrl = e.target.result;
+        uploadedPhotoBase64 = dataUrl.split(",")[1];
+        photoPreviewImg.src = dataUrl;
+        photoUploadPrompt.classList.add("hidden");
+        photoPreviewWrapper.classList.remove("hidden");
+        showToast("Fotoğraf yüklendi! Canlı yapay zeka ile okutabilirsiniz.", "success");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    photoInput.addEventListener("change", (e) => {
+      if (e.target.files && e.target.files[0]) {
+        handlePhotoFile(e.target.files[0]);
+      }
+    });
+
+    // Sürükle-Bırak Desteği
+    const dropZone = document.getElementById("drop-zone");
+    dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropZone.classList.add("border-coffee-600", "bg-blush-100/80");
+    });
+    dropZone.addEventListener("dragleave", () => {
+      dropZone.classList.remove("border-coffee-600", "bg-blush-100/80");
+    });
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("border-coffee-600", "bg-blush-100/80");
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handlePhotoFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    // Canlı Kamera ile Fotoğraf Çekme
+    const toggleCameraBtn = document.getElementById("toggle-camera-btn");
+    const captureCameraBtn = document.getElementById("capture-camera-btn");
+    const cameraStreamBox = document.getElementById("camera-stream-box");
+    const cameraVideo = document.getElementById("camera-video");
+    let activeMediaStream = null;
+
+    function stopCameraStream() {
+      if (activeMediaStream) {
+        activeMediaStream.getTracks().forEach((t) => t.stop());
+        activeMediaStream = null;
+      }
+      if (cameraVideo) cameraVideo.srcObject = null;
+      cameraStreamBox?.classList.add("hidden");
+      captureCameraBtn?.classList.add("hidden");
+      if (toggleCameraBtn) {
+        toggleCameraBtn.innerHTML = '<i class="fa-solid fa-camera"></i><span>Kamerayı Aç</span>';
+      }
+    }
+
+    toggleCameraBtn?.addEventListener("click", async () => {
+      if (activeMediaStream) {
+        stopCameraStream();
+        showToast("Kamera kapatıldı.", "info");
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast("Tarayıcınız kamera erişimini desteklemiyor.", "error");
+        return;
+      }
+      try {
+        activeMediaStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false,
+        });
+        cameraVideo.srcObject = activeMediaStream;
+        cameraStreamBox.classList.remove("hidden");
+        captureCameraBtn.classList.remove("hidden");
+        toggleCameraBtn.innerHTML = '<i class="fa-solid fa-video-slash"></i><span>Kapat</span>';
+        showToast("Kamera açıldı! Kare Çek butonuna basabilirsiniz.", "success");
+      } catch (err) {
+        showToast("Kamera izni verilmedi veya cihaz kamerası bulunamadı.", "error");
+      }
+    });
+
+    captureCameraBtn?.addEventListener("click", () => {
+      if (!cameraVideo || !cameraVideo.videoWidth) {
+        showToast("Kamera görüntüsü henüz hazır değil.", "error");
+        return;
+      }
+      const snapCanvas = document.createElement("canvas");
+      snapCanvas.width = cameraVideo.videoWidth;
+      snapCanvas.height = cameraVideo.videoHeight;
+      const sCtx = snapCanvas.getContext("2d");
+      sCtx.drawImage(cameraVideo, 0, 0, snapCanvas.width, snapCanvas.height);
+      const dataUrl = snapCanvas.toDataURL("image/jpeg", 0.92);
+      uploadedPhotoMime = "image/jpeg";
+      uploadedPhotoBase64 = dataUrl.split(",")[1];
+      photoPreviewImg.src = dataUrl;
+      photoUploadPrompt.classList.add("hidden");
+      photoPreviewWrapper.classList.remove("hidden");
+      stopCameraStream();
+      showToast("Fotoğraf karesi çekildi! Şimdi AI ile okuyabilirsiniz.", "success");
+    });
+
+    // Fotoğraf OCR Analiz Butonu
+    document.getElementById("analyze-photo-btn")?.addEventListener("click", async () => {
+      if (!uploadedPhotoBase64 || !photoPreviewImg.src) {
+        showToast("Lütfen önce bir fotoğraf yükleyin veya kamerayla çekin.", "error");
+        return;
+      }
+
+      const loadingEl = document.getElementById("photo-loading");
+      const emptyEl = document.getElementById("photo-empty-result");
+      const resultBox = document.getElementById("photo-result-box");
+      const copyBtn = document.getElementById("copy-photo-res-btn");
+      const sendBtn = document.getElementById("send-photo-to-corrector-btn");
+
+      emptyEl?.classList.add("hidden");
+      resultBox?.classList.add("hidden");
+      loadingEl?.classList.remove("hidden");
+
+      try {
+        const ocrRes = await runBuiltinNeuralOCR(photoPreviewImg.src, false, false);
+        const rawText = ocrRes.rawText || "(Metin algılanamadı)";
+        const nlpRes = rawText !== "(Metin algılanamadı)" ? runBuiltinTurkishNLP(rawText) : { correctedText: rawText };
+
+        document.getElementById("photo-raw-output").textContent = rawText;
+        document.getElementById("photo-clean-output").textContent = nlpRes.correctedText;
+        document.getElementById("photo-res-confidence").textContent = ocrRes.confidence || "%80.0";
+
+        copyBtn?.classList.remove("hidden");
+        sendBtn?.classList.remove("hidden");
+
+        if (copyBtn) copyBtn.onclick = () => copyToClipboard(nlpRes.correctedText);
+        if (sendBtn) {
+          sendBtn.onclick = () => {
+            messyTextInput.value = rawText;
+            updateMessyStats();
+            document.querySelector('.tab-btn[data-tab="tab-corrector"]')?.click();
+            showToast("Okunan metin Düzeltici sekmesine aktarıldı.", "info");
+          };
+        }
+
+        loadingEl?.classList.add("hidden");
+        resultBox?.classList.remove("hidden");
+        addActivityHistory("Fotoğraf OCR", "Görsel", nlpRes.correctedText);
+        showToast("Fotoğraf başarıyla okundu ve düzeltildi!", "success");
+      } catch (err) {
+        loadingEl?.classList.add("hidden");
+        emptyEl?.classList.remove("hidden");
+        showToast("Fotoğraf okunurken bir hata oluştu.", "error");
+      }
+    });
+
+    // =========================================================================
+    // 4. SEKME 3: CANLI YAPAY ZEKA BOZUK KELİME, CÜMLE & PARAGRAF DÜZELTİCİ
+    // =========================================================================
+    const messyTextInput = document.getElementById("messy-text-input");
+    const messyCharCount = document.getElementById("messy-char-count");
+
+    function updateMessyStats() {
+      if (!messyTextInput || !messyCharCount) return;
+      const val = messyTextInput.value;
+      const chars = val.length;
+      const words = val.trim() ? val.trim().split(/\s+/).length : 0;
+      messyCharCount.textContent = `${chars} karakter • ${words} kelime`;
+    }
+
+    messyTextInput?.addEventListener("input", updateMessyStats);
+
+    document.getElementById("clear-messy-btn")?.addEventListener("click", () => {
+      if (!messyTextInput) return;
+      messyTextInput.value = "";
+      updateMessyStats();
+    });
+
+    window.loadMessySample = function (num) {
+      if (!messyTextInput) return;
+      const samples = {
+        1: "bgn okulda yapay zka dersnde harf ve saylari tanyan bi html stesi yptk cok guzl calisiyo",
+        2: "bir yapay zka modeline egitim yptrcaz modelleri egittirerek bi tane html sitesi cikartmasini isticez dogru bulyor mu etiket yptir haftaya persembeye kadr fotograf ykleyerek egit ve ktu yazilan kelimeleri duzgun hale getir",
+        3: "eslem ve omer 2026 yilinda 100den fazla el yazisi ornegi ile a b c 1 2 3 karakterlerini %98 basariyla tanitan sistemi tamamladi",
+      };
+      messyTextInput.value = samples[num] || "";
+      updateMessyStats();
+      showToast("Örnek bozuk metin yüklendi.", "info");
+    };
+
+    document.getElementById("fix-text-btn")?.addEventListener("click", async () => {
+      if (!messyTextInput) return;
+      const inputText = messyTextInput.value.trim();
+      if (!inputText) {
+        showToast("Lütfen düzeltilecek bir kelime, cümle veya paragraf yazın.", "error");
+        return;
+      }
+
+      const loadingEl = document.getElementById("text-loading");
+      const emptyEl = document.getElementById("text-empty-result");
+      const resultBox = document.getElementById("text-result-box");
+      const copyBtn = document.getElementById("copy-fixed-text-btn");
+      const downloadBtn = document.getElementById("download-fixed-text-btn");
+
+      emptyEl.classList.add("hidden");
+      resultBox.classList.add("hidden");
+      loadingEl.classList.remove("hidden");
+
+      const prompt = `Sen gelişmiş bir canlı Türkçe metin düzeltme, karakter tanıma ve dil bilgisi yapay zekasısın.
+      Kullanıcının girdiği bozuk, harfleri eksik, Türkçe karakterleri (ç, ğ, ı, ö, ş, ü) yanlış yazılmış, bitişik veya noktalama işaretsiz kelime, cümle ya da paragrafı analiz et ve en düzgün, akıcı, kurallı Türkçe haline getir.
+      Girdi Metni:
+      """
+      ${inputText}
+      """`;
+
+      const payload = {
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              correctedText: { type: "STRING", description: "Yazının tamamen düzeltilmiş, kurallı ve düzgün hali" },
+              letterCount: { type: "INTEGER", description: "Düzeltilmiş metindeki toplam harf sayısı" },
+              digitCount: { type: "INTEGER", description: "Metindeki toplam rakam/sayı adedi" },
+              wordCount: { type: "INTEGER", description: "Düzeltilmiş metindeki toplam kelime sayısı" },
+              changes: {
+                type: "ARRAY",
+                items: { type: "STRING" },
+                description: "Örn: 'yapay zka -> yapay zeka', 'stesi -> sitesi' şeklinde yapılan düzeltmelerin listesi",
+              },
+            },
+            required: ["correctedText", "letterCount", "digitCount", "wordCount", "changes"],
+          },
+        },
+      };
+
+      try {
+        let parsed;
+        try {
+          const rawJson = await callGeminiWithRetry(payload);
+          parsed = JSON.parse(rawJson);
+        } catch (cloudErr) {
+          // Yerleşik Türkçe NLP & Bulanık Düzeltme Motoru (Sıfır API Anahtarı)
+          parsed = runBuiltinTurkishNLP(inputText);
+        }
+
+        const finalOutput = parsed.correctedText || inputText;
+        document.getElementById("fixed-text-output").textContent = finalOutput;
+        document.getElementById("stat-letters").textContent = parsed.letterCount ?? 0;
+        document.getElementById("stat-digits").textContent = parsed.digitCount ?? 0;
+        document.getElementById("stat-words").textContent = parsed.wordCount ?? 0;
+
+        const listEl = document.getElementById("corrections-list");
+        listEl.innerHTML = "";
+        const changes = parsed.changes && parsed.changes.length > 0 ? parsed.changes : ["Metin yapay zeka tarafından dil bilgisi ve noktalama kurallarına göre düzenlendi."];
+        changes.forEach((item) => {
+          const li = document.createElement("li");
+          li.className = "flex items-start gap-2 bg-cream-50/80 px-3 py-1.5 rounded-xl border border-blush-200";
+          li.innerHTML = `<i class="fa-solid fa-check text-emerald-600 mt-0.5"></i><span>${item}</span>`;
+          listEl.appendChild(li);
+        });
+
+        copyBtn.classList.remove("hidden");
+        copyBtn.onclick = () => copyToClipboard(finalOutput);
+
+        downloadBtn.classList.remove("hidden");
+        downloadBtn.onclick = () => downloadTextFile("duzeltilmis_metin.txt", finalOutput);
+
+        loadingEl.classList.add("hidden");
+        resultBox.classList.remove("hidden");
+        addActivityHistory("Metin AI", inputText, finalOutput);
+        showToast("Metin yapay zeka ile düzgün ve kurallı hale getirildi!", "success");
+      } catch (err) {
+        loadingEl.classList.add("hidden");
+        emptyEl.classList.remove("hidden");
+        showToast("Metin düzeltilirken bir hata oluştu. Lütfen tekrar deneyin.", "error");
+      }
+    });
+  </script>
+</body>
+</html>
